@@ -1,89 +1,106 @@
 # NzbCast server
 
-Streams movies and TV from Usenet without downloading them first. This repo is the server, as a library: it finds
-releases and streams them. It has no frontend of its own. A frontend is its own app that depends on the server and
-runs it, adding the routes its players talk to.
+Core library behind NzbCast. It searches Newznab indexers, races candidate Usenet releases, probes tracks with
+`ffprobe`, and streams video over HTTP byte ranges with nothing downloaded to disk.
 
-- **Server** (`server`): a Ktor server on port 8700. It searches your Newznab indexers, ranks the releases and streams
-  the best one from your Usenet provider. It tries several releases at once and moves on when one is dead. Titles,
-  artwork and recommendations come from TMDB (The Movie Database). It also serves a settings page at `/settings`.
-- **API** (`api`): what a frontend builds against: the data the server sends, and `NzbCore`, what the server does
-  for a frontend.
-
-A frontend's `main` is one call:
+There is no user-facing media frontend in this repo. A frontend app depends on `nzbcast:server`, starts it with
+`runNzbcast`, and mounts whatever routes its players expect:
 
 ```kotlin
 fun main() = runNzbcast { core -> myRoutes(core) }
 ```
 
-To install NzbCast, install a frontend. The first is
-[nzbcast-jellyfin](https://github.com/nzbcast-dev/nzbcast-jellyfin), Jellyfin's API for Jellyfin apps (Swiftfin and
-Findroid, today). Frontends are checked out beside this repo and take the server from this checkout. Streaming from
-Usenet is the [usenet-kotlin](https://github.com/carterhudson/usenet-kotlin) library.
+Two Gradle modules live here:
+
+- `server`: Ktor CIO server on port `8700`. Handles TMDB metadata (plus optional OMDb ratings), Newznab search and
+  ranking, playback and release racing via [usenet-kotlin](https://github.com/carterhudson/usenet-kotlin), SQLite
+  progress and My List storage, `/settings`, and `/logs`.
+- `api`: shared models (`nzbcast.shared`) and `NzbCore`, the interface frontends call into.
+
+If you just want to run NzbCast, install a frontend instead. Right now that's
+[nzbcast-jellyfin](https://github.com/nzbcast-dev/nzbcast-jellyfin), which puts Jellyfin's API in front of this server
+for apps like Swiftfin and Findroid.
 
 ## Requirements
 
-- A Usenet provider and a Newznab indexer (an API URL and key). More indexers, and block accounts on other
-  providers, are optional.
-- A TMDB API read access token. An OMDb (Open Movie Database) key is optional and adds Rotten Tomatoes scores.
-- To build it: JDK 17 or newer.
+- A Usenet provider and at least one Newznab indexer (API URL and key); extra indexers and Usenet block accounts are
+  optional
+- A TMDB API read access token (an OMDb API key is optional for Rotten Tomatoes scores)
+- JDK 17+ and `ffprobe` (`ffmpeg`) on `PATH`
 
-## Settings
+## Building and testing
 
-The settings page writes `/etc/nzbcast/server.env` (`~/.config/nzbcast/server.env` when the server runs as a user),
-and the server reads it when it starts. You can also edit it by hand, one `NAME=value` per line, with the value as is
-and no quotes. Environment variables of the same names win over the file.
+Frontends (such as `nzbcast-jellyfin`) are checked out beside this repo and include it as a Gradle composite build.
+A `../usenet-kotlin` checkout beside this repo overrides the published Maven Central version when present.
+
+```bash
+./gradlew :server:test
+```
+
+## Keep it on your home network
+
+Until you set a password at `/settings`, every other route refuses requests. After that, `/settings`, `/logs`, and
+connected frontends all require that password (with any username). If you forget it, delete `NZBCAST_PASSWORD` from
+`server.env` and restart the server.
+
+Don't port-forward this to the internet. NzbCast speaks plain HTTP, so your password crosses the network unencrypted.
+For access away from home, use a VPN like Tailscale or WireGuard; `tailscale serve` or a reverse proxy like Caddy also
+gives you HTTPS.
+
+To block DNS rebinding, the server returns `403` for any `Host` header other than an IP address, `localhost`, or the
+machine's hostname (with or without `.local`). Add any extra names you use (such as a Tailscale or reverse proxy
+hostname) to `NZBCAST_HOSTNAMES`.
+
+## Configuration and data
+
+| Environment | Config (`server.env`) | Data (`library.db`, `server.log`, `secret.key`) |
+|---|---|---|
+| Linux / macOS | `~/.config/nzbcast/server.env` (or `$XDG_CONFIG_HOME/nzbcast/`) | `~/.local/share/nzbcast/` (or `$XDG_DATA_HOME/nzbcast/`) |
+| Windows | `%APPDATA%\nzbcast\server.env` | `%LOCALAPPDATA%\nzbcast\` |
+| System install / Docker | `/etc/nzbcast/server.env` or `/config/server.env` | `/var/lib/nzbcast/` or `/data/` |
+
+Set `NZBCAST_CONFIG_DIR` or `NZBCAST_DATA_DIR` in the process environment to override those directories.
+
+The `/settings` page writes `server.env` and reloads the server in place. You can also edit `server.env` by hand: one
+`KEY=value` per line, no quotes. Process environment variables win over the file.
 
 ```bash
 TMDB_READ_TOKEN=...
 NEWZNAB_URL=https://indexer.example/api
 NEWZNAB_API_KEY=...
-NEWZNAB_2_URL=...          # optional, more indexers searched together with the first; also _API_KEY.
-                           # Number more of them _3, _4 and so on.
+NEWZNAB_2_URL=...             # optional extra indexer (also _API_KEY; add _3, _4, ... for more)
 USENET_HOST=news.example.com
-USENET_PORT=563            # optional, default 563
+USENET_PORT=563               # optional, default 563 (TLS on for every port except 119)
 USENET_USER=...
 USENET_PASS=...
-USENET_CONNECTIONS=20      # optional, default 20
-USENET_BLOCK_1_HOST=...    # optional block account, asked for articles the provider is missing; also _PORT,
-                           # _USER, _PASS and _CONNECTIONS. Number more of them _2, _3 and so on.
-OMDB_API_KEY=...           # optional
-NZBCAST_PASSWORD=...       # set on first run; apps, the settings page and the logs ask for it
-NZBCAST_LANGUAGE=en        # optional, audio language; leave it out for each title's original language
-NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language, default English
-NZBCAST_SUBTITLES=always   # optional; leave it out to show subtitles only when the audio is in another language
-NZBCAST_HOSTNAMES=...      # optional, more names the server answers to, comma-separated (see below)
+USENET_CONNECTIONS=20         # optional, default 20
+USENET_BLOCK_1_HOST=...       # optional block account for missing articles (also _PORT, _USER, _PASS,
+                              # _CONNECTIONS [default 10]; add _2, _3, ... for more)
+OMDB_API_KEY=...              # optional, Rotten Tomatoes scores
+NZBCAST_PASSWORD=...          # set on first run via /settings
+NZBCAST_LANGUAGE=en           # optional, audio language (omit for each title's original language)
+NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language (defaults to NZBCAST_LANGUAGE, or en)
+NZBCAST_SUBTITLES=always      # optional, show subtitles even when audio matches your language
+NZBCAST_HOSTNAMES=...         # optional, extra allowed Host headers (comma- or space-separated)
 ```
 
-Watch progress, My List and failed releases are stored in `/var/lib/nzbcast/library.db`
-(`~/.local/share/nzbcast/library.db` when the server runs as a user). Beside it are the logs (`server.log`) and
-`secret.key`, which signs the tokens apps get when they sign in. Deleting it signs every app out.
-
-## Keep it at home
-
-NzbCast asks for a password before anything else. On first run the settings page has only a password form, and
-nothing else works until it is set: not the other settings, not the logs, and no app can sign in. After that the
-settings page and the logs ask for it, with any user name, and so do frontends like NzbCast for Jellyfin when they
-sign in. Forgot it? Delete `NZBCAST_PASSWORD` from server.env and restart the server to set a new one.
-
-Even with a password, keep it on your home network and don't forward its port to the internet. It speaks plain HTTP,
-so that password crosses the network unencrypted. If you want it away from home, put it behind a VPN like Tailscale
-or WireGuard. `tailscale serve`, or a reverse proxy like Caddy, gets you HTTPS as well.
-
-The server answers only to its IP addresses, `localhost`, and the machine's name with and without `.local`, so a web
-page can't reach it under a name of its own. To use another name, like a Tailscale or reverse proxy name, list it in
-`NZBCAST_HOSTNAMES`.
-
-## Disclaimer
-
-NzbCast doesn't host, index, or provide any content. It searches the indexers you set up and streams from the Usenet
-provider you pay for. What you stream is on you, so follow the laws where you live.
+`library.db` stores watch progress, My List, and failed releases. `secret.key` signs client auth tokens; delete it to
+sign every app out.
 
 ## Documentation
 
-[AGENTS.md](AGENTS.md) maps the code.
+[AGENTS.md](AGENTS.md) maps the codebase.
+
+## Disclaimer
+
+NzbCast doesn't host, index, or provide any content. It searches the indexers you configure and streams from the Usenet
+provider you pay for. Follow the laws where you live.
 
 ## AI disclosure
 
-Anthropic's Claude was used for various tasks on this project, including writing and reviewing code, tests and
-documentation. All changes were directed and reviewed by the author.
+AI coding assistants were used on parts of this project, including code, tests, and documentation. All changes were
+directed and reviewed by me.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
