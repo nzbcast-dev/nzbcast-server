@@ -54,6 +54,47 @@ class ProbedMediaTest {
         )
         assertEquals(listOf(4 to false, 5 to true), media.subtitles.map { it.index to it.forced })
         assertEquals("SDH", media.subtitles.first().title)
+        assertEquals(listOf(true, false), media.subtitles.map { it.hearingImpaired })
+    }
+
+    @Test
+    fun `classifies signs, hearing-impaired, and commentary subtitles from flags and titles`() {
+        val anime = """
+            {
+              "streams": [
+                {"index": 0, "codec_name": "hevc", "codec_type": "video"},
+                {"index": 1, "codec_name": "ass", "codec_type": "subtitle",
+                 "tags": {"language": "eng", "title": "Signs & Songs"}},
+                {"index": 2, "codec_name": "ass", "codec_type": "subtitle",
+                 "tags": {"language": "eng", "title": "Dialogue & Signs"}},
+                {"index": 3, "codec_name": "ass", "codec_type": "subtitle",
+                 "tags": {"language": "eng", "title": "English (Full + Signs)"}},
+                {"index": 4, "codec_name": "subrip", "codec_type": "subtitle",
+                 "disposition": {"hearing_impaired": 1}, "tags": {"language": "eng"}},
+                {"index": 5, "codec_name": "subrip", "codec_type": "subtitle",
+                 "tags": {"language": "eng", "title": "English [CC]"}},
+                {"index": 6, "codec_name": "subrip", "codec_type": "subtitle",
+                 "disposition": {"comment": 1}, "tags": {"language": "eng"}},
+                {"index": 7, "codec_name": "subrip", "codec_type": "subtitle",
+                 "tags": {"language": "eng", "title": "Director's Commentary"}}
+              ],
+              "format": {"format_name": "matroska,webm", "duration": "1440.0"}
+            }
+        """.trimIndent()
+
+        val subtitles = assertNotNull(parseProbedMedia(anime)).subtitles
+        assertEquals(
+            expected = listOf(true, false, false, false, false, false, false),
+            actual = subtitles.map { it.forced },
+        )
+        assertEquals(
+            expected = listOf(false, false, false, true, true, false, false),
+            actual = subtitles.map { it.hearingImpaired },
+        )
+        assertEquals(
+            expected = listOf(false, false, false, false, false, true, true),
+            actual = subtitles.map { it.commentary },
+        )
     }
 
     @Test

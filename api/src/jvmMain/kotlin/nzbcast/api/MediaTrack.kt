@@ -34,7 +34,10 @@ sealed interface MediaTrack {
         val sampleRate: Int? = null,
     ) : MediaTrack
 
-    /** A [forced] subtitle track shows only signs and the like. */
+    /**
+     * A [forced] subtitle track shows only signs, songs, and the like. [hearingImpaired] marks SDH/CC tracks, and
+     * [commentary] marks director or cast commentary tracks.
+     */
     data class Subtitle(
         override val index: Int,
         override val codec: String,
@@ -42,5 +45,7 @@ sealed interface MediaTrack {
         override val title: String? = null,
         override val bitRate: Long? = null,
         val forced: Boolean = false,
+        val hearingImpaired: Boolean = false,
+        val commentary: Boolean = false,
     ) : MediaTrack
 }

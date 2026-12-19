@@ -109,4 +109,101 @@ class TrackChoosingTest {
             actual = choose(media(audio = listOf("eng")), audio = english),
         )
     }
+
+    @Test
+    fun `prefers regular dialogue over commentary, dubtitles, and SDH`() {
+        val release = ProbedMedia(
+            container = "matroska,webm",
+            video = MediaTrack.Video(
+                index = 0,
+                codec = "hevc",
+            ),
+            audio = listOf(
+                MediaTrack.Audio(
+                    index = 1,
+                    codec = "aac",
+                    language = "jpn",
+                ),
+            ),
+            durationSeconds = 1440.0,
+            subtitles = listOf(
+                MediaTrack.Subtitle(
+                    index = 10,
+                    codec = "ass",
+                    language = "eng",
+                    title = "Commentary",
+                    commentary = true,
+                ),
+                MediaTrack.Subtitle(
+                    index = 11,
+                    codec = "ass",
+                    language = "eng",
+                    title = "English (SDH)",
+                    hearingImpaired = true,
+                ),
+                MediaTrack.Subtitle(
+                    index = 12,
+                    codec = "ass",
+                    language = "eng",
+                    title = "English [Dubtitles]",
+                ),
+                MediaTrack.Subtitle(
+                    index = 13,
+                    codec = "ass",
+                    language = "eng",
+                    title = "English (Full)",
+                ),
+            ),
+        )
+
+        assertEquals(
+            expected = TrackChoice(audioIndex = 1, subtitleIndex = 13),
+            actual = choose(release),
+        )
+    }
+
+    @Test
+    fun `falls back to SDH when no regular dialogue track exists, but rejects commentary-only`() {
+        val sdhOnly = ProbedMedia(
+            container = "matroska,webm",
+            video = MediaTrack.Video(
+                index = 0,
+                codec = "hevc",
+            ),
+            audio = listOf(
+                MediaTrack.Audio(
+                    index = 1,
+                    codec = "aac",
+                    language = "jpn",
+                ),
+            ),
+            durationSeconds = 1440.0,
+            subtitles = listOf(
+                MediaTrack.Subtitle(
+                    index = 10,
+                    codec = "subrip",
+                    language = "eng",
+                    title = "SDH",
+                    hearingImpaired = true,
+                ),
+            ),
+        )
+        val commentaryOnly = sdhOnly.copy(
+            subtitles = listOf(
+                MediaTrack.Subtitle(
+                    index = 10,
+                    codec = "subrip",
+                    language = "eng",
+                    title = "Commentary",
+                    commentary = true,
+                ),
+            ),
+        )
+
+        assertEquals(
+            expected = TrackChoice(audioIndex = 1, subtitleIndex = 10),
+            actual = choose(sdhOnly),
+        )
+        assertNull(choose(commentaryOnly))
+    }
 }

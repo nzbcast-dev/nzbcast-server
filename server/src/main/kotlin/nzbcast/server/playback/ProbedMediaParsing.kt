@@ -61,14 +61,38 @@ private fun FfprobeOutput.Stream.toAudioTrack(): MediaTrack.Audio = MediaTrack.A
     sampleRate = sampleRate?.toIntOrNull(),
 )
 
-private fun FfprobeOutput.Stream.toSubtitleTrack(): MediaTrack.Subtitle = MediaTrack.Subtitle(
-    index = index,
-    codec = codecName,
-    language = tags?.language,
-    title = tags?.title,
-    bitRate = bitRate(),
-    forced = disposition?.forced == 1,
+private val FULL_SUBTITLE_TITLE = Regex("""(?i)\b(full|dialogue?|main|complete)\b""")
+private val FORCED_SUBTITLE_TITLE = Regex(
+    """(?i)\b(forced|signs?|songs?|lyrics?|karaoke|typeset(?:ting)?)\b|\bop\s*[/&+-]\s*ed\b""",
 )
+private val HEARING_IMPAIRED_TITLE = Regex("""(?i)\b(sdh|cc|hoh|closed\s+captions?|hearing\s+impaired)\b""")
+private val COMMENTARY_TITLE = Regex("""(?i)\bcommentary\b""")
+
+private fun FfprobeOutput.Stream.toSubtitleTrack(): MediaTrack.Subtitle {
+    val title = tags?.title
+    return MediaTrack.Subtitle(
+        index = index,
+        codec = codecName,
+        language = tags?.language,
+        title = title,
+        bitRate = bitRate(),
+        forced = disposition?.forced == 1 || title.isForcedSubtitleTitle(),
+        hearingImpaired = disposition?.hearingImpaired == 1 || title.isHearingImpairedTitle(),
+        commentary = disposition?.comment == 1 || title.isCommentaryTitle(),
+    )
+}
+
+private fun String?.isForcedSubtitleTitle(): Boolean {
+    if (isNullOrBlank()) return false
+    if (FULL_SUBTITLE_TITLE.containsMatchIn(this)) return false
+    return FORCED_SUBTITLE_TITLE.containsMatchIn(this)
+}
+
+private fun String?.isHearingImpairedTitle(): Boolean =
+    !isNullOrBlank() && HEARING_IMPAIRED_TITLE.containsMatchIn(this)
+
+private fun String?.isCommentaryTitle(): Boolean =
+    !isNullOrBlank() && COMMENTARY_TITLE.containsMatchIn(this)
 
 private fun parseFrameRate(value: String?): Double? {
     if (value.isNullOrBlank()) return null

@@ -65,6 +65,9 @@ internal data class FfprobeOutput(
         @SerialName("attached_pic")
         val attachedPicture: Int = 0,
         val forced: Int = 0,
+        @SerialName("hearing_impaired")
+        val hearingImpaired: Int = 0,
+        val comment: Int = 0,
     )
 
     @Serializable
