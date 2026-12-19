@@ -4,6 +4,9 @@ import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.parseHeaderValue
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.html.respondHtml
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
@@ -13,11 +16,15 @@ import io.ktor.server.routing.get
 import nzbcast.server.isSameOrigin
 
 /**
- * GET /logs?after=<seq>: the server's log lines after that one, or all it keeps without it. GET /logs.txt: all of
- * them as a text file to download, for sharing. DELETE /logs: clears them.
+ * GET /logs: renders an HTML log viewer for browsers, or returns JSON lines (including `?after=<seq>` for polling).
+ * GET /logs.txt: downloads all kept lines as a plain text file. DELETE /logs: clears them.
  */
 fun Route.logRoutes(logs: LogBuffer) {
     get("/logs") {
+        if (call.wantsHtml()) {
+            call.respondHtml { logsPage(logs.after(-1)) }
+            return@get
+        }
         call.respond(logs.after(call.request.queryParameters["after"]?.toLongOrNull() ?: -1))
     }
     delete("/logs") {
@@ -37,4 +44,20 @@ fun Route.logRoutes(logs: LogBuffer) {
             contentType = ContentType.Text.Plain,
         )
     }
+}
+
+private fun ApplicationCall.wantsHtml(): Boolean {
+    if (request.queryParameters["after"] != null) return false
+    val accept = request.headers[HttpHeaders.Accept] ?: return false
+    val items = parseHeaderValue(accept)
+    val htmlQuality = items
+        .filter { it.value.equals(ContentType.Text.Html.toString(), ignoreCase = true) }
+        .maxOfOrNull { it.quality }
+        ?: 0.0
+    if (htmlQuality <= 0.0) return false
+    val jsonQuality = items
+        .filter { it.value.equals(ContentType.Application.Json.toString(), ignoreCase = true) }
+        .maxOfOrNull { it.quality }
+        ?: 0.0
+    return htmlQuality >= jsonQuality
 }
