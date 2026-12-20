@@ -9,10 +9,10 @@ class BlockUsageTest {
     fun `the line names each block account that supplied articles`() {
         assertEquals(
             expected = "Block accounts supplied 85 articles in the last minute: " +
-                "news.blocknews.net 80, eu.example.net 5",
+                "news.block.example 80, eu.example.net 5",
             actual = blockUsageLine(
                 blocks = listOf(
-                    NntpServer(host = "news.blocknews.net"),
+                    NntpServer(host = "news.block.example"),
                     NntpServer(host = "idle.example.net"),
                     NntpServer(host = "eu.example.net"),
                 ),
