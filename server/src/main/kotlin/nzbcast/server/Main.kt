@@ -47,6 +47,7 @@ import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.ProgressStore
+import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.server.playback.MediaProbe
 import nzbcast.server.playback.PlaybackService
 import nzbcast.server.sources.NewznabClient
@@ -173,6 +174,7 @@ fun appModule(
     single { LibraryDatabase.open(settings.libraryFile) }
     single { ProgressStore(get()) }
     single { MyListStore(get()) }
+    single { SeriesReleaseGroupStore(get()) }
     single {
         // Saving settings rewrites server.env and restarts the server; failures from before then get another try.
         FailedReleaseStore(
@@ -225,6 +227,7 @@ fun appModule(
             },
             language = settings.languages.audio,
             failedReleases = get(),
+            seriesReleaseGroups = get(),
         )
     }
     single {
@@ -257,6 +260,8 @@ fun appModule(
             progress = get(),
             myList = get(),
             playback = get(),
+            sources = get(),
+            seriesReleaseGroups = get(),
             streams = get(),
             mediaProbe = get(),
             access = access,

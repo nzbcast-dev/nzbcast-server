@@ -11,7 +11,9 @@ import nzbcast.shared.WatchedChange
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LibraryStoresTest {
     private val show = TitleSummary(
@@ -205,5 +207,37 @@ class LibraryStoresTest {
         unavailable.clear(PlayTarget.Episode(tmdbId = 7, season = 1, episode = 2))
         assertEquals(emptySet(), unavailable.unavailableEpisodes(showId = 7, season = 1))
         assertEquals(setOf(1), unavailable.unavailableEpisodes(showId = 7, season = 2))
+    }
+
+    @Test
+    fun `progress record returns true only once the watched threshold is reached`() = runTest {
+        assertFalse(watch(season = 1, episode = 1, positionSeconds = 890.0))
+        assertTrue(watch(season = 1, episode = 1, positionSeconds = 900.0))
+    }
+
+    @Test
+    fun `series release group survives reopening and updates to a new group`() = runTest {
+        val file = createTempDirectory().resolve("library.db")
+        val firstStore = SeriesReleaseGroupStore(LibraryDatabase.open(file))
+        assertNull(firstStore.groupFor(tmdbId = 7))
+
+        firstStore.remember(
+            tmdbId = 7,
+            releaseGroup = "subsplease",
+        )
+        assertEquals(
+            expected = "subsplease",
+            actual = SeriesReleaseGroupStore(LibraryDatabase.open(file)).groupFor(tmdbId = 7),
+        )
+
+        val secondStore = SeriesReleaseGroupStore(LibraryDatabase.open(file))
+        secondStore.remember(
+            tmdbId = 7,
+            releaseGroup = "erai-raws",
+        )
+        assertEquals(
+            expected = "erai-raws",
+            actual = SeriesReleaseGroupStore(LibraryDatabase.open(file)).groupFor(tmdbId = 7),
+        )
     }
 }

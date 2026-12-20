@@ -10,6 +10,7 @@ import io.ktor.http.headersOf
 import nzbcast.server.catalog.TmdbClient
 import nzbcast.server.library.FailedReleaseStore
 import nzbcast.server.library.LibraryDatabase
+import nzbcast.server.library.SeriesReleaseGroupStore
 import org.jetbrains.exposed.v1.jdbc.Database
 import kotlin.io.path.createTempDirectory
 
@@ -34,6 +35,7 @@ fun fakeSourceService(
     language: Language? = null,
     indexerApiKey: String = "key",
     failedReleases: FailedReleaseStore = FailedReleaseStore(testDatabase()),
+    seriesReleaseGroups: SeriesReleaseGroupStore = SeriesReleaseGroupStore(testDatabase()),
     answer: (Url) -> String?,
 ) = SourceService(
     tmdb = TmdbClient(
@@ -51,6 +53,7 @@ fun fakeSourceService(
     ),
     language = language,
     failedReleases = failedReleases,
+    seriesReleaseGroups = seriesReleaseGroups,
 )
 
 /** An indexer's search answer listing releases named [titles], each with its title as guid. */

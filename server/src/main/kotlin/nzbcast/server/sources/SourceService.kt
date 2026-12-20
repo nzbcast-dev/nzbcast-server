@@ -8,6 +8,7 @@ import nzbcast.api.Outcome
 import nzbcast.server.catalog.TmdbClient
 import nzbcast.server.catalog.TmdbDetail
 import nzbcast.server.library.FailedReleaseStore
+import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.server.logs.redactedMessage
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.Source
@@ -25,6 +26,7 @@ class SourceService(
     /** The Audio setting; null plays each title in its original language. */
     private val language: Language?,
     private val failedReleases: FailedReleaseStore,
+    private val seriesReleaseGroups: SeriesReleaseGroupStore,
 ) {
     // Filled by each listing, which every play and the source picker start with, so it need not survive a restart.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
@@ -46,6 +48,7 @@ class SourceService(
         }
         search.items.forEach { itemsById[it.guid] = it }
         val original = search.originalLanguage
+        val preferredGroup = (target as? PlayTarget.Episode)?.let { seriesReleaseGroups.groupFor(it.tmdbId) }
         return Outcome.Ok(
             rankSources(
                 items = search.items,
@@ -54,6 +57,7 @@ class SourceService(
                 language = language ?: Language.entries.firstOrNull { it.code == original },
                 // Untagged releases carry the original audio.
                 untaggedFits = language == null || language.code == original,
+                preferredReleaseGroup = preferredGroup,
             ),
         )
     }
@@ -300,9 +304,9 @@ private fun resolutionRank(resolution: Int?) = when (resolution) {
 
 /**
  * Drops releases dubbed into a language other than [language] (null: one release names never mark, so any dub) and
- * orders the rest best first: not previously failed, in [language] only, untagged too when [untaggedFits], then
- * multi-language, then other untagged; preferred resolution; then newest, since older posts are likelier to have lost
- * articles to takedowns.
+ * orders the rest best first: not previously failed, matching [preferredReleaseGroup] when set, in [language] only,
+ * untagged too when [untaggedFits], then multi-language, then other untagged; preferred resolution; then newest, since
+ * older posts are likelier to have lost articles to takedowns.
  */
 internal fun rankSources(
     items: List<NewznabItem>,
@@ -310,37 +314,42 @@ internal fun rankSources(
     now: ZonedDateTime,
     language: Language?,
     untaggedFits: Boolean,
-): List<Source> = items
-    .filterNot { NOT_ONE_VIDEO.containsMatchIn(releaseTags(it.title)) || YEAR_RANGE.containsMatchIn(it.title) }
-    .filterNot {
-        isDubbed(
-            tags = releaseTags(it.title),
-            language = language,
+    preferredReleaseGroup: String? = null,
+): List<Source> {
+    val preferred = preferredReleaseGroup?.trim()?.lowercase()?.ifEmpty { null }
+    return items
+        .filterNot { NOT_ONE_VIDEO.containsMatchIn(releaseTags(it.title)) || YEAR_RANGE.containsMatchIn(it.title) }
+        .filterNot {
+            isDubbed(
+                tags = releaseTags(it.title),
+                language = language,
+            )
+        }
+        .distinctBy { it.guid }
+        .map { item ->
+            Source(
+                id = item.guid,
+                releaseName = item.title,
+                sizeBytes = item.sizeBytes,
+                ageDays = item.published?.let { Duration.between(it, now).toDays().toInt() },
+                resolution = RESOLUTION.find(item.title)?.groupValues?.get(1)?.toInt(),
+                previouslyFailed = item.guid in failedIds,
+            )
+        }
+        .sortedWith(
+            compareBy<Source> { it.previouslyFailed }
+                .thenBy { preferred != null && parseReleaseGroup(it.releaseName) != preferred }
+                .thenBy {
+                    languageRank(
+                        tags = releaseTags(it.releaseName),
+                        language = language,
+                        untaggedFits = untaggedFits,
+                    )
+                }
+                .thenBy { resolutionRank(it.resolution) }
+                .thenBy { it.ageDays ?: Int.MAX_VALUE },
         )
-    }
-    .distinctBy { it.guid }
-    .map { item ->
-        Source(
-            id = item.guid,
-            releaseName = item.title,
-            sizeBytes = item.sizeBytes,
-            ageDays = item.published?.let { Duration.between(it, now).toDays().toInt() },
-            resolution = RESOLUTION.find(item.title)?.groupValues?.get(1)?.toInt(),
-            previouslyFailed = item.guid in failedIds,
-        )
-    }
-    .sortedWith(
-        compareBy<Source> { it.previouslyFailed }
-            .thenBy {
-                languageRank(
-                    tags = releaseTags(it.releaseName),
-                    language = language,
-                    untaggedFits = untaggedFits,
-                )
-            }
-            .thenBy { resolutionRank(it.resolution) }
-            .thenBy { it.ageDays ?: Int.MAX_VALUE },
-    )
+}
 
 /** Whether a release's [tags] (see [releaseTags]) name only languages other than [language]. */
 private fun isDubbed(

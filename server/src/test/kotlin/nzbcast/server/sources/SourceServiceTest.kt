@@ -3,6 +3,7 @@ package nzbcast.server.sources
 import io.ktor.http.Url
 import kotlinx.coroutines.test.runTest
 import nzbcast.api.Outcome
+import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.Source
 import kotlin.test.Test
@@ -108,6 +109,36 @@ class SourceServiceTest {
 
         assertEquals(
             expected = listOf("Show.S01E02.1080p.WEB"),
+            actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(PlayTarget.Episode(2, 1, 2)))
+                .value
+                .map { it.releaseName },
+        )
+    }
+
+    @Test
+    fun `a show with a remembered release group ranks that group first on the next episode`() = runTest {
+        val show = """
+            {"id":2,"name":"Show","original_language":"en","genres":[],
+             "external_ids":{"tvdb_id":3},"seasons":[{"season_number":1,"name":"Season 1","episode_count":12}]}
+        """.trimIndent()
+        val groups = SeriesReleaseGroupStore(testDatabase())
+        groups.remember(
+            tmdbId = 2,
+            releaseGroup = "ntb",
+        )
+        val service = fakeSourceService(seriesReleaseGroups = groups) { url ->
+            when {
+                url.isIndexer() -> newznabResults(
+                    "Show.S01E02.1080p.WEB-FLUX",
+                    "Show.S01E02.1080p.WEB-NTb",
+                )
+                url.encodedPath == "/3/tv/2" -> show
+                else -> null
+            }
+        }
+
+        assertEquals(
+            expected = listOf("Show.S01E02.1080p.WEB-NTb", "Show.S01E02.1080p.WEB-FLUX"),
             actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(PlayTarget.Episode(2, 1, 2)))
                 .value
                 .map { it.releaseName },

@@ -157,6 +157,45 @@ class SourceParsingTest {
     }
 
     @Test
+    fun `preferred release group ranks first among live releases and falls back when failed or absent`() {
+        val ranked = rankSources(
+            items = listOf(
+                item(guid = "other-new", title = "[SubsPlease] Show - 02 (1080p)", daysOld = 1),
+                item(guid = "preferred-dual", title = "[Judas] Show - 02 (1080p) [DUAL]", daysOld = 30),
+                item(guid = "preferred-720", title = "[Judas] Show - 02 (720p) [DUAL]", daysOld = 1),
+                item(guid = "preferred-failed", title = "[Judas] Show - 02 (1080p)", daysOld = 1),
+            ),
+            failedIds = setOf("preferred-failed"),
+            now = now,
+            language = null,
+            untaggedFits = true,
+            preferredReleaseGroup = "judas",
+        )
+
+        assertEquals(
+            expected = listOf("preferred-dual", "preferred-720", "other-new", "preferred-failed"),
+            actual = ranked.map { it.id },
+        )
+
+        val fallback = rankSources(
+            items = listOf(
+                item(guid = "other-old", title = "Show.S01E02.1080p.WEB-NTb", daysOld = 20),
+                item(guid = "other-new", title = "Show.S01E02.1080p.WEB-FLUX", daysOld = 2),
+            ),
+            failedIds = emptySet(),
+            now = now,
+            language = Language.ENGLISH,
+            untaggedFits = true,
+            preferredReleaseGroup = "judas",
+        )
+
+        assertEquals(
+            expected = listOf("other-new", "other-old"),
+            actual = fallback.map { it.id },
+        )
+    }
+
+    @Test
     fun `Newznab results parse`() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>

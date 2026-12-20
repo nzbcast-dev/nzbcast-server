@@ -24,8 +24,8 @@ private const val WATCHED_FRACTION = 0.9
 
 /** Watch progress: resume points, watched marks and Continue watching. */
 class ProgressStore(private val database: Database) {
-    /** Playing a watched item again keeps it watched. */
-    suspend fun record(report: ProgressReport) = database.query {
+    /** Playing a watched item again keeps it watched. Returns true when this report reached the watched threshold. */
+    suspend fun record(report: ProgressReport): Boolean = database.query {
         val [season, episode] = report.target.seasonAndEpisode()
         val watchedBefore = ProgressTable.selectAll()
             .where {
@@ -49,7 +49,7 @@ class ProgressStore(private val database: Database) {
                 sourceId = report.sourceId,
             )
         }
-        Unit
+        finished
     }
 
     /** Marking watched records a finished play now, so Continue moves past it; unmarking forgets the item. */

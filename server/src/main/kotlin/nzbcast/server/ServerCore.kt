@@ -9,8 +9,11 @@ import nzbcast.api.TrackChoice
 import nzbcast.server.catalog.CatalogService
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.ProgressStore
+import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.server.playback.MediaProbe
 import nzbcast.server.playback.PlaybackService
+import nzbcast.server.sources.SourceService
+import nzbcast.server.sources.parseReleaseGroup
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
@@ -27,6 +30,8 @@ class ServerCore(
     private val progress: ProgressStore,
     private val myList: MyListStore,
     private val playback: PlaybackService,
+    private val sources: SourceService,
+    private val seriesReleaseGroups: SeriesReleaseGroupStore,
     private val streams: StreamRegistry,
     private val mediaProbe: MediaProbe,
     private val access: Access,
@@ -57,7 +62,18 @@ class ServerCore(
 
     override suspend fun continueWatching(): List<TitleSummary> = progress.continueWatching()
 
-    override suspend fun recordProgress(report: ProgressReport) = progress.record(report)
+    override suspend fun recordProgress(report: ProgressReport) {
+        val finished = progress.record(report)
+        if (!finished) return
+        val episode = report.target as? PlayTarget.Episode ?: return
+        val sourceId = report.sourceId ?: return
+        val releaseName = sources.item(sourceId)?.title ?: return
+        val group = parseReleaseGroup(releaseName) ?: return
+        seriesReleaseGroups.remember(
+            tmdbId = episode.tmdbId,
+            releaseGroup = group,
+        )
+    }
 
     override suspend fun setWatched(change: WatchedChange) = progress.setWatched(change)
 
