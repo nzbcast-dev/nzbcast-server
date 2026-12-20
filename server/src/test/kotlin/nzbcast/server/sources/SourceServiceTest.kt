@@ -1,7 +1,11 @@
 package nzbcast.server.sources
 
 import io.ktor.http.Url
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.atomic.AtomicInteger
 import nzbcast.api.Outcome
 import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.shared.PlayTarget
@@ -142,6 +146,32 @@ class SourceServiceTest {
             actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(PlayTarget.Episode(2, 1, 2)))
                 .value
                 .map { it.releaseName },
+        )
+    }
+
+    @Test
+    fun `warm populates the search cache and deduplicates concurrent searches`() = runTest {
+        val indexerCalls = AtomicInteger(0)
+        val service = fakeSourceService { url ->
+            if (url.isIndexer()) {
+                indexerCalls.incrementAndGet()
+                newznabResults("Movie.2020.1080p.WEB")
+            } else {
+                movieDetail
+            }
+        }
+
+        coroutineScope {
+            listOf(
+                async { service.warm(movie) },
+                async { service.sources(movie) },
+            ).awaitAll()
+        }
+        service.sources(movie)
+
+        assertEquals(
+            expected = 1,
+            actual = indexerCalls.get(),
         )
     }
 

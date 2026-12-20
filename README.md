@@ -82,6 +82,7 @@ NZBCAST_LANGUAGE=en           # optional, audio language (omit for each title's 
 NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language (defaults to NZBCAST_LANGUAGE, or en)
 NZBCAST_SUBTITLES=always      # optional, show subtitles even when audio matches your language
 NZBCAST_MAX_QUALITY=1080p     # optional, max resolution to prefer: 2160p, 1080p (default), or 720p
+NZBCAST_PREWARM_NEXT_EPISODE=true # optional, pre-warm next episode search near end of playback (default true)
 NZBCAST_HOSTNAMES=...         # optional, extra allowed Host headers (comma- or space-separated)
 ```
 

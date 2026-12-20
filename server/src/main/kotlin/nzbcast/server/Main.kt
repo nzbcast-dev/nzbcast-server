@@ -3,6 +3,8 @@ package nzbcast.server
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -256,6 +258,8 @@ fun appModule(
         ).also(onCreateCloseable)
     }
     single<NzbCore> {
+        val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        onCreateCloseable(Closeable { backgroundScope.cancel() })
         ServerCore(
             catalog = get(),
             progress = get(),
@@ -266,6 +270,8 @@ fun appModule(
             streams = get(),
             mediaProbe = get(),
             access = access,
+            prewarmNextEpisode = settings.prewarmNextEpisode,
+            backgroundScope = backgroundScope,
         )
     }
 }

@@ -1,6 +1,11 @@
 package nzbcast.server
 
 import io.github.carterhudson.usenet.ktor.StreamRegistry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
 import nzbcast.api.ProbedMedia
@@ -10,6 +15,7 @@ import nzbcast.server.catalog.CatalogService
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.ProgressStore
 import nzbcast.server.library.SeriesReleaseGroupStore
+import nzbcast.server.library.nextEpisode
 import nzbcast.server.playback.MediaProbe
 import nzbcast.server.playback.PlaybackService
 import nzbcast.server.sources.SourceService
@@ -23,6 +29,12 @@ import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 import nzbcast.shared.WatchedChange
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+
+private const val PREWARM_FRACTION = 0.85
+private val PREWARM_COOLDOWN: Duration = Duration.ofMinutes(10)
 
 /** The server's services as a frontend sees them. */
 class ServerCore(
@@ -35,7 +47,11 @@ class ServerCore(
     private val streams: StreamRegistry,
     private val mediaProbe: MediaProbe,
     private val access: Access,
+    private val prewarmNextEpisode: Boolean = true,
+    private val backgroundScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val clock: () -> Instant = Instant::now,
 ) : NzbCore {
+    private val prefetchedAt = ConcurrentHashMap<PlayTarget.Episode, Instant>()
     override suspend fun signIn(password: String): String? = access.signIn(password)
 
     override fun isSignedIn(token: String?): Boolean = access.isSignedIn(token)
@@ -64,6 +80,7 @@ class ServerCore(
 
     override suspend fun recordProgress(report: ProgressReport) {
         val finished = progress.record(report)
+        maybePrewarmNextEpisode(report)
         if (!finished) return
         val episode = report.target as? PlayTarget.Episode ?: return
         val sourceId = report.sourceId ?: return
@@ -73,6 +90,41 @@ class ServerCore(
             tmdbId = episode.tmdbId,
             releaseGroup = group,
         )
+    }
+
+    private fun maybePrewarmNextEpisode(report: ProgressReport) {
+        if (!prewarmNextEpisode) return
+        val episode = report.target as? PlayTarget.Episode ?: return
+        if (report.durationSeconds <= 0) return
+        if (report.positionSeconds < report.durationSeconds * PREWARM_FRACTION) return
+        val now = clock()
+        val previous = prefetchedAt[episode]
+        if (previous != null && Duration.between(previous, now) < PREWARM_COOLDOWN) return
+        val claimed = if (previous == null) {
+            prefetchedAt.putIfAbsent(episode, now) == null
+        } else {
+            prefetchedAt.replace(episode, previous, now)
+        }
+        if (!claimed) return
+        backgroundScope.launch {
+            try {
+                val show = (
+                    catalog.detail(
+                        type = MediaType.SHOW,
+                        tmdbId = episode.tmdbId,
+                    ) as? Outcome.Ok
+                )?.value ?: return@launch
+                val next = nextEpisode(
+                    current = episode,
+                    seasons = show.seasons,
+                ) ?: return@launch
+                sources.warm(next)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                // Best-effort background warm-up; ignore failures quietly.
+            }
+        }
     }
 
     override suspend fun setWatched(change: WatchedChange) = progress.setWatched(change)

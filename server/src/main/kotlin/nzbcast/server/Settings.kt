@@ -12,6 +12,7 @@ import nzbcast.server.settings.KEY_NZBCAST_HOSTNAMES
 import nzbcast.server.settings.KEY_NZBCAST_LANGUAGE
 import nzbcast.server.settings.KEY_NZBCAST_MAX_QUALITY
 import nzbcast.server.settings.KEY_NZBCAST_PASSWORD
+import nzbcast.server.settings.KEY_NZBCAST_PREWARM_NEXT_EPISODE
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLES
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLE_LANGUAGE
 import nzbcast.server.settings.KEY_OMDB_API_KEY
@@ -60,6 +61,7 @@ data class Settings(
     val indexers: List<IndexerSettings>,
     val languages: LanguagePreferences,
     val maxQuality: MaxQuality = MaxQuality.DEFAULT,
+    val prewarmNextEpisode: Boolean = true,
     val usenet: NntpServer,
     /**
      * Servers for articles [usenet] has lost, asked in order: block accounts on other backbones, or one provider's
@@ -148,6 +150,7 @@ data class Settings(
                     subtitlesAlways = environment[KEY_NZBCAST_SUBTITLES]?.trim() == ALWAYS_SUBTITLE_MODE,
                 ),
                 maxQuality = MaxQuality.fromSetting(environment[KEY_NZBCAST_MAX_QUALITY]),
+                prewarmNextEpisode = environment[KEY_NZBCAST_PREWARM_NEXT_EPISODE].parseEnabled(),
                 usenet = NntpServer(
                     host = required(KEY_USENET_HOST).trim(),
                     port = usenetPort,

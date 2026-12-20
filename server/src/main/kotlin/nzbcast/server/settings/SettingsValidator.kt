@@ -225,6 +225,8 @@ internal object SettingsValidator {
             }
         }
         form.booleanOrNull(KEY_USENET_TLS)?.let { values[KEY_USENET_TLS] = it.toString() }
+        form.booleanOrNull(KEY_NZBCAST_PREWARM_NEXT_EPISODE)
+            ?.let { values[KEY_NZBCAST_PREWARM_NEXT_EPISODE] = it.toString() }
 
         // Primary Usenet password with anti-exfiltration and explicit clear support.
         val submittedHost = form[KEY_USENET_HOST]?.clean() ?: saved[KEY_USENET_HOST]?.trim().orEmpty()

@@ -263,4 +263,18 @@ class SettingsTest {
         assertEquals(MaxQuality.HD_1080P, maxQuality("1080p"))
         assertEquals(MaxQuality.HD_720P, maxQuality("720p"))
     }
+
+    @Test
+    fun `next-episode pre-warming defaults to true and can be disabled`() {
+        val defaultSettings = Settings.fromEnvironment(mapOf("HOME" to "/nonexistent"))
+        assertTrue(defaultSettings.prewarmNextEpisode)
+
+        val disabled = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "NZBCAST_PREWARM_NEXT_EPISODE" to "false",
+            ),
+        )
+        assertFalse(disabled.prewarmNextEpisode)
+    }
 }
