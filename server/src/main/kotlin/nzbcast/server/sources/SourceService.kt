@@ -133,8 +133,8 @@ class SourceService(
     }
 
     /**
-     * The indexer's results for [target], reused for [SEARCH_CACHE_TTL]: the TV searches ahead when a title or
-     * episode gets focus, so pressing Play skips the indexer. Ranking is redone each time, as failures change it.
+     * The indexer's results for [target], reused for [SEARCH_CACHE_TTL] so pre-warming and retries skip duplicate
+     * indexer calls. Ranking is redone each time, as failures and release group preferences change it.
      */
     private suspend fun cachedSearch(target: PlayTarget): Outcome<Search> {
         freshSearch(target)?.let { return Outcome.Ok(it) }
@@ -301,7 +301,7 @@ private val TITLE_END = Regex("""(?i)\b((19|20)\d{2}|S\d{1,2}(E\d{1,4})?)\b""")
 // too, which no list catches.
 private val UNLISTED_FOREIGN = Regex("""(?i)\b(NORDiC|VOSTFR|SUBFRENCH)\b""")
 
-// Several audio tracks, English usually among them; mpv's alang picks it, but the default track may be another.
+// Several audio tracks, English usually among them; track selection picks it, though the default track may be another.
 private val MULTI_LANGUAGE = Regex("""(?i)\b(MULTi|DUAL)\b""")
 
 /**

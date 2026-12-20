@@ -8,7 +8,7 @@ data class TmdbImages(
 ) {
     /**
      * TMDB lists logos best-voted first: the best English one, else the best one without words in a language. SVG
-     * logos are asked for as PNG, which TMDB renders on request and the TV can decode.
+     * logos are asked for as PNG, which TMDB renders on request so every client can decode them.
      */
     fun logoPath(): String? = (logos.firstOrNull { it.language == "en" } ?: logos.firstOrNull { it.language == null })
         ?.filePath

@@ -41,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -115,8 +116,9 @@ class ConnectionTesterTest {
             http = hugeBodyClient,
         ).second
         assertFalse(bounded.ok)
-        assertTrue(bounded.detail!!.length <= MAX_TEST_DETAIL_LENGTH)
-        assertFalse(secret in bounded.detail!!)
+        val detail = assertNotNull(bounded.detail)
+        assertTrue(detail.length <= MAX_TEST_DETAIL_LENGTH)
+        assertFalse(secret in detail)
     }
 
     @Test

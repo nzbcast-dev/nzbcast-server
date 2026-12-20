@@ -131,9 +131,11 @@ class CatalogServiceTest {
                     readToken = "token",
                     engine = MockEngine { request ->
                         requests++
+                        val movieGenres = """{"genres":[{"id":28,"name":"Action"},{"id":16,"name":"Animation"}]}"""
+                        val tvGenres = """{"genres":[{"id":16,"name":"Animation"},{"id":10765,"name":"Sci-Fi & Fantasy"}]}"""
                         val body = when (request.url.encodedPath) {
-                            "/3/genre/movie/list" -> """{"genres":[{"id":28,"name":"Action"},{"id":16,"name":"Animation"}]}"""
-                            "/3/genre/tv/list" -> """{"genres":[{"id":16,"name":"Animation"},{"id":10765,"name":"Sci-Fi & Fantasy"}]}"""
+                            "/3/genre/movie/list" -> movieGenres
+                            "/3/genre/tv/list" -> tvGenres
                             else -> """{"genres":[]}"""
                         }
                         respond(
@@ -181,8 +183,9 @@ class CatalogServiceTest {
                     engine = MockEngine { request ->
                         requestedPath = request.url.encodedPath
                         withGenres = request.url.parameters["with_genres"].orEmpty()
+                        val results = """{"page":1,"results":[{"id":5,"title":"Blade Runner","release_date":"1982-06-25"}]}"""
                         respond(
-                            content = """{"page":1,"results":[{"id":5,"title":"Blade Runner","release_date":"1982-06-25"}]}""",
+                            content = results,
                             status = HttpStatusCode.OK,
                             headers = headersOf(HttpHeaders.ContentType, "application/json"),
                         )

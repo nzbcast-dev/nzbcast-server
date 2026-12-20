@@ -19,12 +19,18 @@ class TmdbImagesTest {
 
     @Test
     fun `logo without language serves when there is no English one`() {
-        assertEquals(expected = "/plain.png", actual = TmdbImages(listOf(TmdbImage(filePath = "/plain.png"))).logoPath())
+        assertEquals(
+            expected = "/plain.png",
+            actual = TmdbImages(listOf(TmdbImage(filePath = "/plain.png"))).logoPath(),
+        )
     }
 
     @Test
     fun `SVG logo is asked for as PNG`() {
-        assertEquals(expected = "/vector.png", actual = TmdbImages(listOf(TmdbImage(filePath = "/vector.svg"))).logoPath())
+        assertEquals(
+            expected = "/vector.png",
+            actual = TmdbImages(listOf(TmdbImage(filePath = "/vector.svg"))).logoPath(),
+        )
     }
 
     @Test

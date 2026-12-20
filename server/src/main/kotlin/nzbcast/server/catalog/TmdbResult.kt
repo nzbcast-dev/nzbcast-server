@@ -3,7 +3,10 @@ package nzbcast.server.catalog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** One /trending, /discover or /search/multi result; only multi endpoints set media_type. Movies use title and release_date; shows use name and first_air_date. */
+/**
+ * One /trending, /discover or /search/multi result; only multi endpoints set media_type. Movies use title and
+ * release_date; shows use name and first_air_date.
+ */
 @Serializable
 data class TmdbResult(
     val id: Int,

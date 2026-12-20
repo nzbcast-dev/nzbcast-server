@@ -25,7 +25,11 @@ class EnvironmentFileTest {
     @Test
     fun `removed names leave the file`() {
         val file = createTempDirectory().resolve("server.env")
-        file.writeText("USENET_BLOCK_1_HOST=a.example.com\nUSENET_BLOCK_1_PASS=secret\nUSENET_BLOCK_2_HOST=b.example.com\n")
+        file.writeText(
+            "USENET_BLOCK_1_HOST=a.example.com\n" +
+                "USENET_BLOCK_1_PASS=secret\n" +
+                "USENET_BLOCK_2_HOST=b.example.com\n",
+        )
         val removed = setOf("USENET_BLOCK_1_HOST", "USENET_BLOCK_1_PASS")
         writeEnvironment(
             file = file,

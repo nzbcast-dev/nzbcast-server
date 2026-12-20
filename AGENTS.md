@@ -30,9 +30,9 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   settings page asks only for it and everything else refuses. Browsers then sign in on `/signin` and keep the token
   in a cookie; curl can use HTTP Basic. App tokens are signed with `secret.key` in the data dir, wrong guesses wait
   a second each, and requests naming an unknown host (`NZBCAST_HOSTNAMES` adds more) are refused.
-- `catalog/`: TMDB (metadata, recommendations) and optional OMDb (Rotten Tomatoes) lookups.
+- `catalog/`: TMDB (metadata, recommendations, genres, discover) and optional OMDb (Rotten Tomatoes) lookups.
 - `sources/`: Newznab search across every configured indexer, merged into one list, release parsing and ranking,
-  language preferences.
+  per-series release group clamping, max video quality, and language preferences.
 - `playback/`: `PlaybackService` picks a release and streams it straight from Usenet. It races several releases at
   once and lets a better-ranked one catch up. A release packed so it cannot stream counts as dead. `MediaProbe` reads
   a stream's tracks with ffprobe.
@@ -40,8 +40,9 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   yEnc, the NNTP connection pool and RAR volume reading behind `UsenetClient.open(nzb)` and `bytes(file, range)`.
   `usenet-ktor`: `StreamRegistry` and `streamRoutes`, which serve `/stream/{id}` with HTTP ranges. Change and test it
   in that repo.
-- `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/nzbcast/library.db`).
-- `logs/`, `settings/`: the server's own pages, `/logs` and `/settings`.
+- `library/`: SQLite stores for watch progress, My List, per-series release groups, and expiring failed/unavailable
+  marks (`~/.local/share/nzbcast/library.db`).
+- `logs/`, `settings/`: the server's own pages, `/logs` (live HTML viewer for browsers, JSON for API) and `/settings`.
 
 ### api (`api/src`)
 
