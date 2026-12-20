@@ -86,16 +86,16 @@ data class Settings(
          */
         fun fromEnvironment(
             processEnvironment: Map<String, String> = System.getenv(),
-            osName: String = System.getProperty("os.name").orEmpty(),
+            osName: String = System.getProperty(PROP_OS_NAME).orEmpty(),
         ): Settings {
-            val home = processEnvironment["HOME"]?.takeIf { it.isNotBlank() }
-                ?: processEnvironment["USERPROFILE"]?.takeIf { it.isNotBlank() }
-                ?: System.getProperty("user.home")
+            val home = processEnvironment[ENV_HOME]?.takeIf { it.isNotBlank() }
+                ?: processEnvironment[ENV_USER_PROFILE]?.takeIf { it.isNotBlank() }
+                ?: System.getProperty(PROP_USER_HOME)
             val environmentFile = defaultConfigDir(
                 environment = processEnvironment,
                 home = home,
                 osName = osName,
-            ).resolve("server.env")
+            ).resolve(ENVIRONMENT_FILE_NAME)
             val environment = readEnvironment(environmentFile) + processEnvironment
             val missing = mutableListOf<String>()
             fun required(name: String): String =
@@ -214,7 +214,7 @@ data class Settings(
                     environment = environment,
                     home = home,
                     osName = osName,
-                ).resolve("library.db"),
+                ).resolve(LIBRARY_FILE_NAME),
                 environmentFile = environmentFile,
                 missing = missing,
             )
@@ -231,19 +231,19 @@ internal fun defaultConfigDir(
     home: String,
     osName: String,
 ): Path {
-    environment["NZBCAST_CONFIG_DIR"]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
+    environment[ENV_CONFIG_DIR]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
     val isWindows = osName.startsWith(
-        prefix = "windows",
+        prefix = OS_WINDOWS_PREFIX,
         ignoreCase = true,
     )
     if (isWindows) {
-        val base = environment["APPDATA"]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Roaming"
+        val base = environment[ENV_APPDATA]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Roaming"
         return Path(
             base,
             APP_DIRECTORY_NAME,
         )
     }
-    val base = environment["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() } ?: "$home/.config"
+    val base = environment[ENV_XDG_CONFIG_HOME]?.takeIf { it.isNotBlank() } ?: "$home/.config"
     return Path(
         base,
         APP_DIRECTORY_NAME,
@@ -259,19 +259,19 @@ internal fun defaultDataDir(
     home: String,
     osName: String,
 ): Path {
-    environment["NZBCAST_DATA_DIR"]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
+    environment[ENV_DATA_DIR]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
     val isWindows = osName.startsWith(
-        prefix = "windows",
+        prefix = OS_WINDOWS_PREFIX,
         ignoreCase = true,
     )
     if (isWindows) {
-        val base = environment["LOCALAPPDATA"]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Local"
+        val base = environment[ENV_LOCAL_APPDATA]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Local"
         return Path(
             base,
             APP_DIRECTORY_NAME,
         )
     }
-    val base = environment["XDG_DATA_HOME"]?.takeIf { it.isNotBlank() } ?: "$home/.local/share"
+    val base = environment[ENV_XDG_DATA_HOME]?.takeIf { it.isNotBlank() } ?: "$home/.local/share"
     return Path(
         base,
         APP_DIRECTORY_NAME,
@@ -340,6 +340,21 @@ private fun indexerFromEnvironment(
 }
 
 private const val APP_DIRECTORY_NAME = "nzbcast"
+private const val PROP_OS_NAME = "os.name"
+private const val PROP_USER_HOME = "user.home"
+private const val ENV_HOME = "HOME"
+private const val ENV_USER_PROFILE = "USERPROFILE"
+private const val ENV_CONFIG_DIR = "NZBCAST_CONFIG_DIR"
+private const val ENV_DATA_DIR = "NZBCAST_DATA_DIR"
+private const val ENV_APPDATA = "APPDATA"
+private const val ENV_LOCAL_APPDATA = "LOCALAPPDATA"
+private const val ENV_XDG_CONFIG_HOME = "XDG_CONFIG_HOME"
+private const val ENV_XDG_DATA_HOME = "XDG_DATA_HOME"
+private const val OS_WINDOWS_PREFIX = "windows"
+internal const val ENVIRONMENT_FILE_NAME = "server.env"
+internal const val LIBRARY_FILE_NAME = "library.db"
+internal const val LOG_FILE_NAME = "server.log"
+internal const val SECRET_FILE_NAME = "secret.key"
 
 private val BLOCK_HOST = Regex("${BLOCK_PREFIX}(\\d+)_$SUFFIX_HOST")
 private val EXTRA_INDEXER_URL = Regex("${INDEXER_PREFIX}(\\d+)_$SUFFIX_URL")

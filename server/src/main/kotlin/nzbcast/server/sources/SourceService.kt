@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nzbcast.api.Outcome
+import nzbcast.server.UpstreamService
 import nzbcast.server.catalog.TmdbClient
 import nzbcast.server.catalog.TmdbDetail
 import nzbcast.server.library.FailedReleaseStore
@@ -149,7 +150,7 @@ class SourceService(
                 throw exception
             } catch (exception: Exception) {
                 return@withSearchLock unavailable(
-                    service = "TMDB",
+                    service = UpstreamService.TMDB,
                     exception = exception,
                 )
             }
@@ -162,7 +163,7 @@ class SourceService(
                 throw exception
             } catch (exception: Exception) {
                 return@withSearchLock unavailable(
-                    service = "Indexer",
+                    service = UpstreamService.INDEXER,
                     exception = exception,
                 )
             }

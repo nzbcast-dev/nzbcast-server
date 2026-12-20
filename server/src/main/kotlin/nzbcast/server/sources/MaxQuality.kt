@@ -9,21 +9,25 @@ enum class MaxQuality(
     val code: String,
     val label: String,
     val maxLines: Int,
+    private val aliases: Set<String>,
 ) {
     UHD_4K(
         code = "2160p",
         label = "4K (2160p)",
         maxLines = 2160,
+        aliases = setOf("4k", "2160", "2160p"),
     ),
     HD_1080P(
         code = "1080p",
         label = "1080p",
         maxLines = 1080,
+        aliases = setOf("1080", "1080p"),
     ),
     HD_720P(
         code = "720p",
         label = "720p",
         maxLines = 720,
+        aliases = setOf("720", "720p"),
     ),
     ;
 
@@ -55,11 +59,9 @@ enum class MaxQuality(
         val DEFAULT: MaxQuality = HD_1080P
 
         /** [DEFAULT] when the setting is blank or unknown. */
-        fun fromSetting(value: String?): MaxQuality = when (value?.trim()?.lowercase().orEmpty()) {
-            "4k", "2160", "2160p" -> UHD_4K
-            "1080", "1080p" -> HD_1080P
-            "720", "720p" -> HD_720P
-            else -> DEFAULT
+        fun fromSetting(value: String?): MaxQuality {
+            val normalized = value?.trim()?.lowercase().orEmpty()
+            return entries.firstOrNull { normalized in it.aliases } ?: DEFAULT
         }
     }
 }

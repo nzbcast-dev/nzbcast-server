@@ -43,7 +43,7 @@ fun Route.passwordSetupRoutes(
     environmentFile: Path,
     restart: () -> Unit,
 ) {
-    get("/settings") {
+    get(ROUTE_SETTINGS) {
         call.respondHtml {
             passwordSetupPage(
                 problem = null,
@@ -51,13 +51,13 @@ fun Route.passwordSetupRoutes(
             )
         }
     }
-    post("/settings") {
+    post(ROUTE_SETTINGS) {
         // Whoever sets the password first owns the server, so a page on another site must not get to: this asks
         // for the Origin header every browser sends with a form, and that it is this server's own.
         val fromOurPage = call.request.headers[HttpHeaders.Origin] != null && call.isSameOrigin()
         if (!fromOurPage) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         val form = call.receiveParameters()
-        val password = form[PASSWORD]?.clean().orEmpty()
+        val password = form[KEY_NZBCAST_PASSWORD]?.clean().orEmpty()
         val problem = when {
             password.isEmpty() -> "Enter a password."
             password != form[CONFIRMATION]?.clean() -> "The two passwords don't match."
@@ -73,7 +73,7 @@ fun Route.passwordSetupRoutes(
         }
         writeEnvironment(
             file = environmentFile,
-            values = mapOf(PASSWORD to password),
+            values = mapOf(KEY_NZBCAST_PASSWORD to password),
         )
         call.respondHtml {
             passwordSetupPage(
@@ -84,8 +84,6 @@ fun Route.passwordSetupRoutes(
         restart()
     }
 }
-
-private const val PASSWORD = "NZBCAST_PASSWORD"
 
 private const val CONFIRMATION = "confirmation"
 
@@ -132,7 +130,7 @@ private fun HTML.passwordSetupPage(
                             }
                         }
                         passwordField(
-                            name = PASSWORD,
+                            name = KEY_NZBCAST_PASSWORD,
                             label = "Password",
                         )
                         passwordField(

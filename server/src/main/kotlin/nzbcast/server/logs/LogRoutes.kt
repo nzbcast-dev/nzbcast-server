@@ -14,29 +14,34 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import nzbcast.server.isSameOrigin
+import nzbcast.server.settings.ROUTE_LOGS
+
+internal const val ROUTE_LOGS_DOWNLOAD = "/logs.txt"
+internal const val QUERY_AFTER = "after"
+private const val LOGS_FILENAME = "nzbcast-logs.txt"
 
 /**
  * GET /logs: renders an HTML log viewer for browsers, or returns JSON lines (including `?after=<seq>` for polling).
  * GET /logs.txt: downloads all kept lines as a plain text file. DELETE /logs: clears them.
  */
 fun Route.logRoutes(logs: LogBuffer) {
-    get("/logs") {
+    get(ROUTE_LOGS) {
         if (call.wantsHtml()) {
             call.respondHtml { logsPage(logs.after(-1)) }
             return@get
         }
-        call.respond(logs.after(call.request.queryParameters["after"]?.toLongOrNull() ?: -1))
+        call.respond(logs.after(call.request.queryParameters[QUERY_AFTER]?.toLongOrNull() ?: -1))
     }
-    delete("/logs") {
+    delete(ROUTE_LOGS) {
         if (!call.isSameOrigin()) return@delete call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         logs.clear()
         call.respond(HttpStatusCode.NoContent)
     }
-    get("/logs.txt") {
+    get(ROUTE_LOGS_DOWNLOAD) {
         call.response.header(
             name = HttpHeaders.ContentDisposition,
             value = ContentDisposition.Attachment
-                .withParameter(ContentDisposition.Parameters.FileName, "nzbcast-logs.txt")
+                .withParameter(ContentDisposition.Parameters.FileName, LOGS_FILENAME)
                 .toString(),
         )
         call.respondText(
@@ -47,7 +52,7 @@ fun Route.logRoutes(logs: LogBuffer) {
 }
 
 private fun ApplicationCall.wantsHtml(): Boolean {
-    if (request.queryParameters["after"] != null) return false
+    if (request.queryParameters[QUERY_AFTER] != null) return false
     val accept = request.headers[HttpHeaders.Accept] ?: return false
     val items = parseHeaderValue(accept)
     val htmlQuality = items

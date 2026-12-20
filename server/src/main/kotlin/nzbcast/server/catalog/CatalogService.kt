@@ -3,6 +3,7 @@ package nzbcast.server.catalog
 import kotlinx.coroutines.CancellationException
 import nzbcast.api.Outcome
 import nzbcast.server.library.EpisodeProgress
+import nzbcast.server.UpstreamService
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.ProgressStore
@@ -147,11 +148,13 @@ private suspend fun <T> tmdbCall(block: suspend () -> T): Outcome<T> = try {
     throw exception
 } catch (exception: Exception) {
     Outcome.Unavailable(
-        service = "TMDB",
+        service = UpstreamService.TMDB,
         reason = exception.message ?: exception::class.simpleName.orEmpty(),
     )
 }
 
+private const val TMDB_MEDIA_TYPE_MOVIE = "movie"
+private const val TMDB_MEDIA_TYPE_TV = "tv"
 private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
 private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/original" // logos are small files, and shown large
@@ -173,8 +176,8 @@ internal fun TmdbEpisode.toEpisodeSummary() = EpisodeSummary(
 /** Drops people and anything without a name; TMDB's multi endpoints mix them in. */
 internal fun TmdbPage.toSummaries(endpointType: MediaType? = null): List<TitleSummary> = results.mapNotNull { result ->
     val type = when (result.mediaType) {
-        "movie" -> MediaType.MOVIE
-        "tv" -> MediaType.SHOW
+        TMDB_MEDIA_TYPE_MOVIE -> MediaType.MOVIE
+        TMDB_MEDIA_TYPE_TV -> MediaType.SHOW
         null -> endpointType ?: return@mapNotNull null
         else -> return@mapNotNull null
     }

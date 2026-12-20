@@ -36,12 +36,17 @@ import nzbcast.server.Access
 import nzbcast.server.SESSION_COOKIE
 import nzbcast.server.isSameOrigin
 
+internal const val ROUTE_SIGNIN = "/signin"
+private const val COOKIE_SAME_SITE = "SameSite"
+private const val COOKIE_SAME_SITE_STRICT = "Strict"
+private const val ROOT_PATH = "/"
+
 /**
  * A sign-in form for the server's own pages, so a password manager can fill it. A right password gets a cookie
  * holding the same token apps get, which lasts until the password changes; any user name is accepted.
  */
 fun Route.signInRoutes(access: Access) {
-    get("/signin") {
+    get(ROUTE_SIGNIN) {
         call.respondHtml {
             signInPage(
                 then = localPath(call.request.queryParameters[THEN]),
@@ -49,7 +54,7 @@ fun Route.signInRoutes(access: Access) {
             )
         }
     }
-    post("/signin") {
+    post(ROUTE_SIGNIN) {
         if (!call.isSameOrigin()) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         val form = call.receiveParameters()
         val then = localPath(form[THEN])
@@ -68,9 +73,9 @@ fun Route.signInRoutes(access: Access) {
                 name = SESSION_COOKIE,
                 value = token,
                 maxAge = TEN_YEARS_IN_SECONDS,
-                path = "/",
+                path = ROOT_PATH,
                 httpOnly = true,
-                extensions = mapOf("SameSite" to "Strict"),
+                extensions = mapOf(COOKIE_SAME_SITE to COOKIE_SAME_SITE_STRICT),
             ),
         )
         call.respondRedirect(then)
@@ -88,7 +93,7 @@ private const val TEN_YEARS_IN_SECONDS = 10 * 365 * 24 * 60 * 60
 
 /** [path] when it is a page on this server; the settings page otherwise, so a link can't send you to another site. */
 private fun localPath(path: String?): String =
-    path?.takeIf { it.startsWith("/") && !it.startsWith("//") && !it.startsWith("/\\") } ?: "/settings"
+    path?.takeIf { it.startsWith("/") && !it.startsWith("//") && !it.startsWith("/\\") } ?: ROUTE_SETTINGS
 
 private fun HTML.signInPage(
     then: String,

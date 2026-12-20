@@ -23,6 +23,8 @@ import nzbcast.server.logs.reportFailures
 import nzbcast.api.NzbCore
 import nzbcast.server.settings.NntpProbe
 import nzbcast.server.settings.SocketNntpProbe
+import nzbcast.server.settings.ROUTE_HEALTH
+import nzbcast.server.settings.ROUTE_SETTINGS
 import nzbcast.server.settings.passwordSetupRoutes
 import nzbcast.server.settings.restartSoon
 import nzbcast.server.settings.settingsRoutes
@@ -61,6 +63,13 @@ import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.Json
 
+private const val SLF4J_VERBOSITY_PROP = "slf4j.internal.verbosity"
+private const val SLF4J_ERROR_LEVEL = "ERROR"
+private const val SHUTDOWN_THREAD_NAME = "nzbcast-shutdown"
+private const val HEALTH_OK = "ok"
+private const val HEALTH_UNCONFIGURED = "unconfigured"
+private const val ROUTE_ROOT = "/"
+
 /** The server's own probes reach its streams on loopback, so the port is fixed here rather than by the frontend. */
 const val SERVER_PORT = 8700
 
@@ -75,9 +84,9 @@ private val RELOAD_DELAY = 1.seconds
 fun runNzbcast(frontend: Route.(NzbCore) -> Unit) {
     // Ktor and Exposed write to SLF4J, which has no backend here; failed requests reach the log through
     // StatusPages instead. This hides SLF4J's warning that it drops everything.
-    System.setProperty("slf4j.internal.verbosity", "ERROR")
+    System.setProperty(SLF4J_VERBOSITY_PROP, SLF4J_ERROR_LEVEL)
     val firstSettings = Settings.fromEnvironment()
-    val logs = LogBuffer(firstSettings.libraryFile.resolveSibling("server.log"))
+    val logs = LogBuffer(firstSettings.libraryFile.resolveSibling(LOG_FILE_NAME))
     captureOutput(logs)
     val stopping = AtomicBoolean(false)
     val stopped = CountDownLatch(1)
@@ -88,7 +97,7 @@ fun runNzbcast(frontend: Route.(NzbCore) -> Unit) {
             activeReload.get()?.complete(Unit)
             stopped.await(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)
         },
-        "nzbcast-shutdown",
+        SHUTDOWN_THREAD_NAME,
     )
     Runtime.getRuntime().addShutdownHook(shutdownHook)
     try {
@@ -125,7 +134,7 @@ internal fun runServerLoop(
         activeReload.set(reload)
         val access = Access(
             password = settings.password,
-            secret = readOrCreateSecret(settings.libraryFile.resolveSibling("secret.key")),
+            secret = readOrCreateSecret(settings.libraryFile.resolveSibling(SECRET_FILE_NAME)),
         )
         val closeables = CopyOnWriteArrayList<Closeable>()
         val server = embeddedServer(
@@ -290,7 +299,7 @@ fun Application.module(
     reportFailures()
     routing {
         // "unconfigured" while a required setting is missing, for a frontend to point the viewer at the settings page.
-        get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
+        get(ROUTE_HEALTH) { call.respondText(if (settings.missing.isEmpty()) HEALTH_OK else HEALTH_UNCONFIGURED) }
         // First run: until a password is set, the settings page asks only for one and the logs wait for it.
         if (!access.isPasswordSet) {
             passwordSetupRoutes(
@@ -325,6 +334,6 @@ fun Application.module(
         // None without the server's services, as in tests.
         getKoin().getOrNull<NzbCore>()?.let { core -> frontend(core) }
         // The settings page is the server's only page of its own, so the bare address opens it.
-        get("/") { call.respondRedirect("/settings") }
+        get(ROUTE_ROOT) { call.respondRedirect(ROUTE_SETTINGS) }
     }
 }

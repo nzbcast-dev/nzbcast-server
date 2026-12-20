@@ -18,6 +18,7 @@ import io.github.carterhudson.usenet.OpenResult
 import io.github.carterhudson.usenet.UsenetClient
 import io.github.carterhudson.usenet.ktor.StreamRegistry
 import nzbcast.shared.PlayRequest
+import nzbcast.server.UpstreamService
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.logs.redactedMessage
 import nzbcast.shared.PlayFailure
@@ -133,7 +134,7 @@ class PlaybackService(
         if (nzb.files.isEmpty()) {
             println("Release ${source.releaseName} could not be fetched from the indexer: no files in its NZB")
             return Outcome.Unavailable(
-                service = "Indexer",
+                service = UpstreamService.INDEXER,
                 reason = "No files in the NZB",
             )
         }
@@ -151,7 +152,7 @@ class PlaybackService(
                 val reason = opened.cause.redactedMessage()
                 println("Release ${source.releaseName} could not open: $reason")
                 Outcome.Unavailable(
-                    service = "Usenet",
+                    service = UpstreamService.USENET,
                     reason = reason,
                 )
             }
@@ -162,7 +163,7 @@ class PlaybackService(
         val reason = exception.redactedMessage()
         println("Release ${source.releaseName} could not be fetched from the indexer: $reason")
         Outcome.Unavailable(
-            service = "Indexer",
+            service = UpstreamService.INDEXER,
             reason = reason,
         )
     }

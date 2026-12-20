@@ -19,10 +19,8 @@ import kotlinx.html.span
 import kotlinx.html.style
 import kotlinx.html.title
 import kotlinx.html.unsafe
+import nzbcast.server.settings.ROUTE_SETTINGS
 import nzbcast.shared.LogLine
-
-private const val ROUTE_SETTINGS = "/settings"
-private const val ROUTE_LOGS_DOWNLOAD = "/logs.txt"
 
 /** Scrollable Canopy-styled HTML viewer for [lines], with live polling, download, and clear controls. */
 internal fun HTML.logsPage(lines: List<LogLine>) {

@@ -1,5 +1,6 @@
 package nzbcast.server
 
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.createRouteScopedPlugin
@@ -14,10 +15,13 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.RouteSelector
 import io.ktor.server.routing.RouteSelectorEvaluation
 import io.ktor.server.routing.RoutingResolveContext
+import nzbcast.server.settings.ROUTE_SIGNIN
 import nzbcast.server.settings.THEN
 
 /** The cookie the sign-in page sets, holding the token [Access.signIn] gave. */
 const val SESSION_COOKIE = "nzbcast_session"
+private const val PLUGIN_NAME = "PasswordRequired"
+private const val BASIC_AUTH_CHALLENGE = "Basic realm=\"NzbCast\", charset=\"UTF-8\""
 
 /**
  * The routes [build] adds ask for the password, and refuse everyone until one is set. A browser opening a page is
@@ -30,7 +34,7 @@ fun Route.passwordRequired(
 ): Route {
     val gated = createChild(PasswordRequiredSelector)
     gated.install(
-        createRouteScopedPlugin("PasswordRequired") {
+        createRouteScopedPlugin(PLUGIN_NAME) {
             onCall { call ->
                 if (!access.isPasswordSet) {
                     return@onCall call.respondText(
@@ -40,11 +44,13 @@ fun Route.passwordRequired(
                 }
                 if (access.isSignedIn(call.request.cookies[SESSION_COOKIE])) return@onCall
                 if (access.acceptsBasicLogin(call.request.headers[HttpHeaders.Authorization])) return@onCall
-                val wantsPage = call.request.headers[HttpHeaders.Accept].orEmpty().contains("text/html")
+                val wantsPage = call.request.headers[HttpHeaders.Accept]
+                    .orEmpty()
+                    .contains(ContentType.Text.Html.toString())
                 if (wantsPage) {
-                    return@onCall call.respondRedirect("/signin?$THEN=${call.request.uri.encodeURLParameter()}")
+                    return@onCall call.respondRedirect("$ROUTE_SIGNIN?$THEN=${call.request.uri.encodeURLParameter()}")
                 }
-                call.response.header(HttpHeaders.WWWAuthenticate, "Basic realm=\"NzbCast\", charset=\"UTF-8\"")
+                call.response.header(HttpHeaders.WWWAuthenticate, BASIC_AUTH_CHALLENGE)
                 call.respond(HttpStatusCode.Unauthorized)
             }
         },
