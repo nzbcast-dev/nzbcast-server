@@ -19,68 +19,89 @@ import kotlinx.html.span
 import kotlinx.html.style
 import kotlinx.html.title
 import kotlinx.html.unsafe
+import nzbcast.server.settings.ROUTE_LOGS
 import nzbcast.server.settings.ROUTE_SETTINGS
+import nzbcast.server.settings.SettingsHtml
 import nzbcast.shared.LogLine
+
+private const val CSS_LOGS_SHELL = "logs-shell"
+private const val CSS_HEADER_ACTIONS = "header-actions"
+private const val CSS_ACTION_LINK = "action-link"
+private const val CSS_ACTION_BUTTON = "action-button"
+private const val CSS_ACTION_DANGER = "$CSS_ACTION_BUTTON action-danger"
+private const val CSS_LOG_PANEL = "log-panel"
+private const val CSS_LOG_LINES = "log-lines"
+private const val CSS_LOG_LINE = "log-line"
+private const val CSS_LOG_TIME = "log-time"
+private const val CSS_LOG_TEXT = "log-text"
+private const val CSS_LOG_EMPTY = "log-empty"
+private const val ID_CLEAR_LOGS = "clear-logs"
+private const val ID_LOG_STATUS = "log-status"
+private const val ID_LOG_PANEL = "log-panel"
+private const val ID_LOG_LINES = "log-lines"
+private const val ID_LOG_EMPTY = "log-empty"
+private const val ATTR_DOWNLOAD = "download"
+private const val ATTR_DATA_LAST_SEQ = "data-last-seq"
 
 /** Scrollable Canopy-styled HTML viewer for [lines], with live polling, download, and clear controls. */
 internal fun HTML.logsPage(lines: List<LogLine>) {
     val lastSeq = lines.lastOrNull()?.seq ?: -1L
-    lang = "en"
+    lang = SettingsHtml.Doc.LANG_EN
     head {
-        meta(charset = "utf-8")
+        meta(charset = SettingsHtml.Doc.CHARSET_UTF8)
         meta(
-            name = "viewport",
-            content = "width=device-width, initial-scale=1",
+            name = SettingsHtml.Doc.META_VIEWPORT,
+            content = SettingsHtml.Doc.VIEWPORT_CONTENT,
         )
         title("NzbCast logs")
         style { unsafe { raw(LOGS_STYLE) } }
     }
     body {
-        div("logs-shell") {
+        div(CSS_LOGS_SHELL) {
             header {
-                div("header-top") {
+                div(SettingsHtml.Css.HEADER_TOP) {
                     h1 { +"NzbCast logs" }
-                    div("header-actions") {
+                    div(CSS_HEADER_ACTIONS) {
                         a(
                             href = ROUTE_SETTINGS,
-                            classes = "action-link",
+                            classes = CSS_ACTION_LINK,
                         ) { +"Settings" }
                         a(
                             href = ROUTE_LOGS_DOWNLOAD,
-                            classes = "action-button",
+                            classes = CSS_ACTION_BUTTON,
                         ) {
-                            attributes["download"] = "nzbcast-logs.txt"
+                            attributes[ATTR_DOWNLOAD] = LOGS_FILENAME
                             +"Download"
                         }
                         button(
-                            classes = "action-button action-danger",
+                            classes = CSS_ACTION_DANGER,
                             type = ButtonType.button,
                         ) {
-                            id = "clear-logs"
+                            id = ID_CLEAR_LOGS
                             +"Clear"
                         }
                     }
                 }
-                p("muted") {
-                    id = "log-status"
+                p(SettingsHtml.Css.MUTED) {
+                    id = ID_LOG_STATUS
                     +"Updates automatically every 2 seconds."
                 }
             }
-            main("log-panel") {
-                id = "log-panel"
-                attributes["data-last-seq"] = lastSeq.toString()
-                div("log-lines") {
-                    id = "log-lines"
+            main(CSS_LOG_PANEL) {
+                id = ID_LOG_PANEL
+                attributes[ATTR_DATA_LAST_SEQ] = lastSeq.toString()
+                div(CSS_LOG_LINES) {
+                    id = ID_LOG_LINES
                     for (line in lines) {
-                        div("log-line") {
-                            span("log-time") { +line.time }
-                            span("log-text") { +line.text }
+                        div(CSS_LOG_LINE) {
+                            span(CSS_LOG_TIME) { +line.time }
+                            span(CSS_LOG_TEXT) { +line.text }
                         }
                     }
                 }
-                p("log-empty") {
-                    id = "log-empty"
-                    if (lines.isNotEmpty()) attributes["hidden"] = ""
+                p(CSS_LOG_EMPTY) {
+                    id = ID_LOG_EMPTY
+                    if (lines.isNotEmpty()) attributes[SettingsHtml.Attr.HIDDEN] = ""
                     +"No log lines yet."
                 }
             }
@@ -201,11 +222,11 @@ private val LOGS_SCRIPT = """
 (function () {
   var POLL_MS = 2000;
   var BOTTOM_THRESHOLD_PX = 40;
-  var panel = document.getElementById('log-panel');
-  var linesElement = document.getElementById('log-lines');
-  var emptyElement = document.getElementById('log-empty');
-  var statusElement = document.getElementById('log-status');
-  var clearButton = document.getElementById('clear-logs');
+  var panel = document.getElementById('$ID_LOG_PANEL');
+  var linesElement = document.getElementById('$ID_LOG_LINES');
+  var emptyElement = document.getElementById('$ID_LOG_EMPTY');
+  var statusElement = document.getElementById('$ID_LOG_STATUS');
+  var clearButton = document.getElementById('$ID_CLEAR_LOGS');
   if (!panel || !linesElement) return;
 
   var lastSeq = parseInt(panel.dataset.lastSeq || '-1', 10);
@@ -226,12 +247,12 @@ private val LOGS_SCRIPT = """
     var fragment = document.createDocumentFragment();
     lines.forEach(function (line) {
       var row = document.createElement('div');
-      row.className = 'log-line';
+      row.className = '$CSS_LOG_LINE';
       var time = document.createElement('span');
-      time.className = 'log-time';
+      time.className = '$CSS_LOG_TIME';
       time.textContent = line.time || '';
       var text = document.createElement('span');
-      text.className = 'log-text';
+      text.className = '$CSS_LOG_TEXT';
       text.textContent = line.text || '';
       row.appendChild(time);
       row.appendChild(text);
@@ -248,7 +269,7 @@ private val LOGS_SCRIPT = """
   function poll() {
     if (polling) return;
     polling = true;
-    fetch('/logs?after=' + encodeURIComponent(String(lastSeq)), {
+    fetch('$ROUTE_LOGS?$QUERY_AFTER=' + encodeURIComponent(String(lastSeq)), {
       method: 'GET',
       cache: 'no-store',
       headers: { 'Accept': 'application/json' }
@@ -272,7 +293,7 @@ private val LOGS_SCRIPT = """
   if (clearButton) {
     clearButton.addEventListener('click', function () {
       clearButton.disabled = true;
-      fetch('/logs', { method: 'DELETE' })
+      fetch('$ROUTE_LOGS', { method: 'DELETE' })
         .then(function (response) {
           if (!response.ok) throw new Error('HTTP ' + response.status);
           linesElement.innerHTML = '';

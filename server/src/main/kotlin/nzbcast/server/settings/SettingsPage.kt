@@ -48,79 +48,81 @@ internal fun HTML.settingsPage(
     val initialSection = validation?.firstErrorSection
     val activeSection = initialSection ?: SettingsSection.CATALOG
 
-    lang = "en"
+    lang = SettingsHtml.Doc.LANG_EN
     head {
-        meta(charset = "utf-8")
+        meta(charset = SettingsHtml.Doc.CHARSET_UTF8)
         meta(
-            name = "viewport",
-            content = "width=device-width, initial-scale=1",
+            name = SettingsHtml.Doc.META_VIEWPORT,
+            content = SettingsHtml.Doc.VIEWPORT_CONTENT,
         )
         title("NzbCast settings")
         style { unsafe { raw(SETTINGS_STYLE) } }
     }
     body {
         header {
-            div("header-top") {
+            div(SettingsHtml.Css.HEADER_TOP) {
                 h1 { +"NzbCast settings" }
-                div("header-links") {
+                div(SettingsHtml.Css.HEADER_LINKS) {
                     a(href = ROUTE_LOGS) { +"Logs" }
                     healthCheckButton("Health")
                 }
             }
-            p("muted") { +"Saving restarts the server. Apps reconnect by themselves a few seconds later." }
+            p(SettingsHtml.Css.MUTED) {
+                +"Saving restarts the server. Apps reconnect by themselves a few seconds later."
+            }
         }
         if (savedBanner) {
-            p("saved") {
-                attributes["role"] = "status"
+            p(SettingsHtml.Css.SAVED) {
+                attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.STATUS
                 +"Saved. The server is restarting and will be back in a few seconds."
             }
         }
         if (validation != null && !validation.isValid) {
-            div("error-banner") {
-                id = "server-error-banner"
-                attributes["role"] = "alert"
+            div(SettingsHtml.Css.ERROR_BANNER) {
+                id = SettingsHtml.Id.SERVER_ERROR_BANNER
+                attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.ALERT
                 +"Please fix the highlighted settings before saving."
             }
         }
-        div("error-banner") {
-            id = "client-error-banner"
-            attributes["role"] = "alert"
-            attributes["hidden"] = ""
+        div(SettingsHtml.Css.ERROR_BANNER) {
+            id = SettingsHtml.Id.CLIENT_ERROR_BANNER
+            attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.ALERT
+            attributes[SettingsHtml.Attr.HIDDEN] = ""
             +"Please fix the highlighted settings before saving."
         }
         form(
             action = ROUTE_SETTINGS,
             method = FormMethod.post,
         ) {
-            id = "settings-form"
-            attributes["novalidate"] = ""
+            id = SettingsHtml.Id.SETTINGS_FORM
+            attributes[SettingsHtml.Attr.NOVALIDATE] = ""
             if (initialSection != null) {
-                attributes["data-initial-tab"] = initialSection.id
+                attributes[SettingsHtml.Attr.DATA_INITIAL_TAB] = initialSection.id
             }
-            nav("tabs") {
-                attributes["role"] = "tablist"
-                attributes["aria-label"] = "Settings sections"
+            nav(SettingsHtml.Css.TABS) {
+                attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TABLIST
+                attributes[SettingsHtml.Attr.ARIA_LABEL] = "Settings sections"
                 for (section in SettingsSection.entries) {
                     val errorCount = validation?.errorCountForSection(section) ?: 0
                     val isActive = section == activeSection
                     button(
-                        classes = if (isActive) "tab active" else "tab",
+                        classes = if (isActive) SettingsHtml.Css.TAB_ACTIVE else SettingsHtml.Css.TAB,
                         type = ButtonType.button,
                     ) {
-                        attributes["role"] = "tab"
-                        attributes["data-tab"] = section.id
-                        attributes["aria-controls"] = "panel-${section.id}"
-                        attributes["aria-selected"] = isActive.toString()
+                        attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TAB
+                        attributes[SettingsHtml.Attr.DATA_TAB] = section.id
+                        attributes[SettingsHtml.Attr.ARIA_CONTROLS] = SettingsHtml.Id.panel(section)
+                        attributes[SettingsHtml.Attr.ARIA_SELECTED] = isActive.toString()
                         +section.label
-                        span("tab-badge") {
-                            attributes["data-tab-badge"] = section.id
-                            if (errorCount == 0) attributes["hidden"] = ""
+                        span(SettingsHtml.Css.TAB_BADGE) {
+                            attributes[SettingsHtml.Attr.DATA_TAB_BADGE] = section.id
+                            if (errorCount == 0) attributes[SettingsHtml.Attr.HIDDEN] = ""
                             +errorCount.toString()
                         }
                     }
                 }
             }
-            div("sections") {
+            div(SettingsHtml.Css.SECTIONS) {
                 catalogPanel(
                     savedValues = savedValues,
                     submittedForm = submittedForm,

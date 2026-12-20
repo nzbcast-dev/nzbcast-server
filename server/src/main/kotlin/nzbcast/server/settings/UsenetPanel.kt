@@ -18,8 +18,6 @@ import kotlinx.html.span
 import kotlinx.html.visit
 import nzbcast.server.parseTls
 
-private const val TEST_KIND_PRIMARY_USENET = "primary"
-
 internal fun FlowContent.usenetPanel(
     savedValues: Map<String, String>,
     submittedForm: Parameters?,
@@ -35,16 +33,16 @@ internal fun FlowContent.usenetPanel(
         ?: savedValues[KEY_USENET_TLS].parseTls(port = savedPort)
     val clearUsenetPass = KEY_USENET_PASS.clearKey()
 
-    div("tab-panel") {
-        id = "panel-${SettingsSection.USENET.id}"
-        attributes["role"] = "tabpanel"
-        attributes["data-tab-panel"] = SettingsSection.USENET.id
-        if (!active) attributes["hidden"] = ""
+    div(SettingsHtml.Css.TAB_PANEL) {
+        id = SettingsHtml.Id.panel(SettingsSection.USENET)
+        attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TABPANEL
+        attributes[SettingsHtml.Attr.DATA_TAB_PANEL] = SettingsSection.USENET.id
+        if (!active) attributes[SettingsHtml.Attr.HIDDEN] = ""
 
         section {
             h2 { +"Primary Usenet Provider" }
-            p("muted") { +"Where releases stream from first." }
-            div("fields") {
+            p(SettingsHtml.Css.MUTED) { +"Where releases stream from first." }
+            div(SettingsHtml.Css.FIELDS) {
                 textField(
                     name = KEY_USENET_HOST,
                     label = "Host",
@@ -91,42 +89,46 @@ internal fun FlowContent.usenetPanel(
                     numeric = true,
                     errors = validation?.errorsForField(KEY_USENET_CONNECTIONS).orEmpty(),
                 )
-                div("field-group span3 checkbox-field") {
-                    hiddenInput(name = KEY_USENET_TLS) { value = "false" }
-                    label("checkbox-row") {
+                val tlsClasses =
+                    "${SettingsHtml.Css.FIELD_GROUP} ${SettingsHtml.Css.span(3)} ${SettingsHtml.Css.CHECKBOX_FIELD}"
+                div(tlsClasses) {
+                    hiddenInput(name = KEY_USENET_TLS) { value = SettingsHtml.Doc.BOOL_FALSE }
+                    label(SettingsHtml.Css.CHECKBOX_ROW) {
                         htmlFor = KEY_USENET_TLS
                         checkBoxInput(name = KEY_USENET_TLS) {
                             id = KEY_USENET_TLS
-                            value = "true"
+                            value = SettingsHtml.Doc.BOOL_TRUE
                             checked = primaryTls
                         }
                         span { +"Use TLS (recommended)" }
                     }
-                    span("hint") { +"Port $DEFAULT_USENET_PORT uses TLS; port $PLAIN_NNTP_PORT uses plain NNTP." }
+                    span(SettingsHtml.Css.HINT) {
+                        +"Port $DEFAULT_USENET_PORT uses TLS; port $PLAIN_NNTP_PORT uses plain NNTP."
+                    }
                 }
             }
             cardFooter(
-                testAttributeName = "data-test-usenet",
-                testAttributeValue = TEST_KIND_PRIMARY_USENET,
-                buttonId = "test-usenet-primary",
-                resultId = "test-result-usenet-primary",
+                testAttributeName = SettingsHtml.Attr.DATA_TEST_USENET,
+                testAttributeValue = SettingsHtml.Doc.TEST_KIND_PRIMARY_USENET,
+                buttonId = SettingsHtml.Id.TEST_USENET_PRIMARY,
+                resultId = SettingsHtml.Id.TEST_RESULT_USENET_PRIMARY,
             )
         }
 
         section {
             h2 { +"Block Accounts" }
-            p("muted") {
+            p(SettingsHtml.Css.MUTED) {
                 +"Optional. Asked in order for articles the primary provider has lost. Pick ones on other "
                 +"backbones, or one provider's servers in other regions."
             }
             hiddenInput(name = SettingsValidator.BLOCKS_MANAGED_MARKER) { value = FLAG_TRUE }
-            p("muted") {
-                id = "blocks-empty"
-                if (blocks.isNotEmpty()) attributes["hidden"] = ""
+            p(SettingsHtml.Css.MUTED) {
+                id = SettingsHtml.Id.BLOCKS_EMPTY
+                if (blocks.isNotEmpty()) attributes[SettingsHtml.Attr.HIDDEN] = ""
                 +"No block accounts configured."
             }
-            div("card-list") {
-                id = "block-list"
+            div(SettingsHtml.Css.CARD_LIST) {
+                id = SettingsHtml.Id.BLOCK_LIST
                 blocks.forEachIndexed { index, row ->
                     blockCard(
                         displayPosition = index + 1,
@@ -138,8 +140,8 @@ internal fun FlowContent.usenetPanel(
             }
             TEMPLATE(
                 initialAttributes = attributesMapOf(
-                    key = "id",
-                    value = "block-template",
+                    key = SettingsHtml.Attr.ID,
+                    value = SettingsHtml.Id.BLOCK_TEMPLATE,
                 ),
                 consumer = consumer,
             ).visit {
@@ -154,12 +156,12 @@ internal fun FlowContent.usenetPanel(
                     isTemplate = true,
                 )
             }
-            div("add-row") {
+            div(SettingsHtml.Css.ADD_ROW) {
                 button(
-                    classes = "button-accent",
+                    classes = SettingsHtml.Css.BUTTON_ACCENT,
                     type = ButtonType.button,
                 ) {
-                    id = "add-block"
+                    id = SettingsHtml.Id.ADD_BLOCK
                     +"+ Add Block Server"
                 }
             }
@@ -194,13 +196,13 @@ private fun FlowContent.blockCard(
     }.orEmpty()
     val cardTitle = row.host.trim().ifEmpty { "Block Server #$displayPosition" }
 
-    div("item-card") {
-        attributes["data-block-card"] = ""
-        attributes["data-saved-has-pass"] = if (hasSavedPassword) FLAG_TRUE else FLAG_FALSE
-        attributes["data-saved-host"] = savedHost
+    div(SettingsHtml.Css.ITEM_CARD) {
+        attributes[SettingsHtml.Attr.DATA_BLOCK_CARD] = ""
+        attributes[SettingsHtml.Attr.DATA_SAVED_HAS_PASS] = if (hasSavedPassword) FLAG_TRUE else FLAG_FALSE
+        attributes[SettingsHtml.Attr.DATA_SAVED_HOST] = savedHost
 
         hiddenInput {
-            attributes["data-part"] = SUFFIX_SOURCE_SLOT
+            attributes[SettingsHtml.Attr.DATA_PART] = SUFFIX_SOURCE_SLOT
             if (!isTemplate) name = "$prefix$SUFFIX_SOURCE_SLOT"
             value = row.sourceSlot?.toString().orEmpty()
         }
@@ -208,10 +210,10 @@ private fun FlowContent.blockCard(
         cardHeader(
             displayPosition = displayPosition,
             cardTitle = cardTitle,
-            removeAttribute = "data-remove-block",
+            removeAttribute = SettingsHtml.Attr.DATA_REMOVE_BLOCK,
         )
 
-        div("fields") {
+        div(SettingsHtml.Css.FIELDS) {
             cardTextField(
                 prefix = prefix,
                 part = SUFFIX_HOST,
@@ -293,6 +295,6 @@ private fun FlowContent.blockCard(
             )
         }
 
-        cardFooter(testAttributeName = "data-test-block")
+        cardFooter(testAttributeName = SettingsHtml.Attr.DATA_TEST_BLOCK)
     }
 }

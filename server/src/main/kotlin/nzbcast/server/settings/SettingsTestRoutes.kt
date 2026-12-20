@@ -14,10 +14,10 @@ import nzbcast.server.isSameOrigin
 import org.koin.ktor.ext.getKoin
 import org.koin.ktor.ext.inject
 
-private const val PATH_TEST_TMDB = "/settings/test/tmdb"
-private const val PATH_TEST_OMDB = "/settings/test/omdb"
-private const val PATH_TEST_INDEXER = "/settings/test/indexer"
-private const val PATH_TEST_USENET = "/settings/test/usenet"
+internal const val PATH_TEST_TMDB = "/settings/test/tmdb"
+internal const val PATH_TEST_OMDB = "/settings/test/omdb"
+internal const val PATH_TEST_INDEXER = "/settings/test/indexer"
+internal const val PATH_TEST_USENET = "/settings/test/usenet"
 private const val CROSS_SITE_MESSAGE = "Cross-site request refused."
 private const val INVALID_JSON_MESSAGE = "Invalid JSON request body."
 private val TEST_REQUEST_JSON = Json { ignoreUnknownKeys = true }

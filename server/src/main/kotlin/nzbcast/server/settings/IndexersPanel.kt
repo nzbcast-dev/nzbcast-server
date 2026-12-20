@@ -21,19 +21,18 @@ internal fun FlowContent.indexersPanel(
     indexerStatus: IndexerStatus?,
     active: Boolean,
 ) {
-    div("tab-panel") {
-        id = "panel-${SettingsSection.INDEXERS.id}"
-        attributes["role"] = "tabpanel"
-        attributes["data-tab-panel"] = SettingsSection.INDEXERS.id
-        if (!active) attributes["hidden"] = ""
+    div(SettingsHtml.Css.TAB_PANEL) {
+        id = SettingsHtml.Id.panel(SettingsSection.INDEXERS)
+        attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TABPANEL
+        attributes[SettingsHtml.Attr.DATA_TAB_PANEL] = SettingsSection.INDEXERS.id
+        if (!active) attributes[SettingsHtml.Attr.HIDDEN] = ""
 
         section {
-            div("section-head") {
+            div(SettingsHtml.Css.SECTION_HEAD) {
                 div {
                     h2 { +"Newznab Indexers" }
-                    p("muted") {
-                        +"Searched in priority order. Any Newznab indexer works, such as NZBgeek, NZBFinder, "
-                        +"DrunkenSlug, or NZBPlanet."
+                    p(SettingsHtml.Css.MUTED) {
+                        +"Searched in priority order. Any standard Newznab indexer API works."
                     }
                 }
             }
@@ -41,10 +40,10 @@ internal fun FlowContent.indexersPanel(
             fieldErrorSpan(
                 fieldName = INDEXERS_ERROR_FIELD,
                 errors = validation?.errorsForField(INDEXERS_ERROR_FIELD).orEmpty(),
-                elementId = "indexers-list-error",
+                elementId = SettingsHtml.Id.INDEXERS_LIST_ERROR,
             )
-            div("card-list") {
-                id = "indexer-list"
+            div(SettingsHtml.Css.CARD_LIST) {
+                id = SettingsHtml.Id.INDEXER_LIST
                 indexers.forEachIndexed { index, row ->
                     indexerCard(
                         displayPosition = index + 1,
@@ -57,8 +56,8 @@ internal fun FlowContent.indexersPanel(
             }
             TEMPLATE(
                 initialAttributes = attributesMapOf(
-                    key = "id",
-                    value = "indexer-template",
+                    key = SettingsHtml.Attr.ID,
+                    value = SettingsHtml.Id.INDEXER_TEMPLATE,
                 ),
                 consumer = consumer,
             ).visit {
@@ -74,12 +73,12 @@ internal fun FlowContent.indexersPanel(
                     isTemplate = true,
                 )
             }
-            div("add-row") {
+            div(SettingsHtml.Css.ADD_ROW) {
                 button(
-                    classes = "button-accent",
+                    classes = SettingsHtml.Css.BUTTON_ACCENT,
                     type = ButtonType.button,
                 ) {
-                    id = "add-indexer"
+                    id = SettingsHtml.Id.ADD_INDEXER
                     +"+ Add Indexer"
                 }
             }
@@ -115,13 +114,13 @@ private fun FlowContent.indexerCard(
     }.orEmpty()
     val cardTitle = row.name.trim().ifEmpty { row.url.trim().ifEmpty { "Indexer #$displayPosition" } }
 
-    div("item-card") {
-        attributes["data-indexer-card"] = ""
-        attributes["data-saved-has-key"] = if (hasSavedKey) FLAG_TRUE else FLAG_FALSE
-        attributes["data-saved-url"] = savedUrl
+    div(SettingsHtml.Css.ITEM_CARD) {
+        attributes[SettingsHtml.Attr.DATA_INDEXER_CARD] = ""
+        attributes[SettingsHtml.Attr.DATA_SAVED_HAS_KEY] = if (hasSavedKey) FLAG_TRUE else FLAG_FALSE
+        attributes[SettingsHtml.Attr.DATA_SAVED_URL] = savedUrl
 
         hiddenInput {
-            attributes["data-part"] = SUFFIX_SOURCE_SLOT
+            attributes[SettingsHtml.Attr.DATA_PART] = SUFFIX_SOURCE_SLOT
             if (!isTemplate) name = "$prefix$SUFFIX_SOURCE_SLOT"
             value = row.sourceSlot?.toString().orEmpty()
         }
@@ -129,16 +128,16 @@ private fun FlowContent.indexerCard(
         cardHeader(
             displayPosition = displayPosition,
             cardTitle = cardTitle,
-            removeAttribute = "data-remove-indexer",
+            removeAttribute = SettingsHtml.Attr.DATA_REMOVE_INDEXER,
         )
 
-        div("fields") {
+        div(SettingsHtml.Css.FIELDS) {
             cardTextField(
                 prefix = prefix,
                 part = SUFFIX_NAME,
                 label = "Name",
                 value = row.name,
-                placeholder = "Optional display name (e.g. NZBgeek)",
+                placeholder = "Optional display name (e.g. Main)",
                 columns = 3,
                 required = false,
                 isTemplate = isTemplate,
@@ -166,7 +165,7 @@ private fun FlowContent.indexerCard(
                 part = SUFFIX_URL,
                 label = "API address",
                 value = row.url,
-                placeholder = "https://api.nzbgeek.info/api",
+                placeholder = "https://indexer.example/api",
                 hint = "Usually ends in /api.",
                 columns = 6,
                 required = true,
@@ -201,14 +200,18 @@ private fun FlowContent.indexerCard(
             )
         }
 
-        cardFooter(testAttributeName = "data-test-indexer")
+        cardFooter(testAttributeName = SettingsHtml.Attr.DATA_TEST_INDEXER)
         initialStatus?.let { indexerStatus(it) }
     }
 }
 
 private fun FlowContent.indexerStatus(status: IndexerStatus) {
     when (status) {
-        is IndexerStatus.Working -> p("status working") { +"Connected to ${status.name}. The key works." }
-        is IndexerStatus.Failed -> p("status failed") { +"Indexer check failed: ${status.reason}" }
+        is IndexerStatus.Working -> p(SettingsHtml.Css.STATUS_WORKING) {
+            +"Connected to ${status.name}. The key works."
+        }
+        is IndexerStatus.Failed -> p(SettingsHtml.Css.STATUS_FAILED) {
+            +"Indexer check failed: ${status.reason}"
+        }
     }
 }

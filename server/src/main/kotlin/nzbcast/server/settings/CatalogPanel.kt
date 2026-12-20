@@ -14,9 +14,6 @@ import kotlinx.html.span
 import nzbcast.server.parseEnabled
 import nzbcast.server.sources.MaxQuality
 
-private const val TEST_KIND_TMDB = "tmdb"
-private const val TEST_KIND_OMDB = "omdb"
-
 internal fun FlowContent.catalogPanel(
     savedValues: Map<String, String>,
     submittedForm: Parameters?,
@@ -31,16 +28,16 @@ internal fun FlowContent.catalogPanel(
     val prewarmNextEpisode = submittedForm?.booleanOrNull(KEY_NZBCAST_PREWARM_NEXT_EPISODE)
         ?: savedValues[KEY_NZBCAST_PREWARM_NEXT_EPISODE].parseEnabled()
 
-    div("tab-panel") {
-        id = "panel-${SettingsSection.CATALOG.id}"
-        attributes["role"] = "tabpanel"
-        attributes["data-tab-panel"] = SettingsSection.CATALOG.id
-        if (!active) attributes["hidden"] = ""
+    div(SettingsHtml.Css.TAB_PANEL) {
+        id = SettingsHtml.Id.panel(SettingsSection.CATALOG)
+        attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TABPANEL
+        attributes[SettingsHtml.Attr.DATA_TAB_PANEL] = SettingsSection.CATALOG.id
+        if (!active) attributes[SettingsHtml.Attr.HIDDEN] = ""
 
         section {
             h2 { +"Catalog & Metadata" }
-            p("muted") { +"Titles, artwork, and ratings from TMDB and OMDb." }
-            div("fields") {
+            p(SettingsHtml.Css.MUTED) { +"Titles, artwork, and ratings from TMDB and OMDb." }
+            div(SettingsHtml.Css.FIELDS) {
                 secretField(
                     name = KEY_TMDB_READ_TOKEN,
                     label = "TMDB read access token",
@@ -50,9 +47,9 @@ internal fun FlowContent.catalogPanel(
                     errors = validation?.errorsForField(KEY_TMDB_READ_TOKEN).orEmpty(),
                     testAction = {
                         inlineTestAction(
-                            buttonId = "test-tmdb",
-                            testKind = TEST_KIND_TMDB,
-                            resultId = "test-result-tmdb",
+                            buttonId = SettingsHtml.Id.TEST_TMDB,
+                            testKind = SettingsHtml.Doc.TEST_KIND_TMDB,
+                            resultId = SettingsHtml.Id.TEST_RESULT_TMDB,
                         )
                     },
                 )
@@ -67,9 +64,9 @@ internal fun FlowContent.catalogPanel(
                     clearChecked = isChecked(clearOmdbKey),
                     testAction = {
                         inlineTestAction(
-                            buttonId = "test-omdb",
-                            testKind = TEST_KIND_OMDB,
-                            resultId = "test-result-omdb",
+                            buttonId = SettingsHtml.Id.TEST_OMDB,
+                            testKind = SettingsHtml.Doc.TEST_KIND_OMDB,
+                            resultId = SettingsHtml.Id.TEST_RESULT_OMDB,
                         )
                     },
                 )
@@ -78,11 +75,11 @@ internal fun FlowContent.catalogPanel(
 
         section {
             h2 { +"Playback" }
-            p("muted") {
+            p(SettingsHtml.Css.MUTED) {
                 +"Audio preference also picks releases dubbed in that language. Subtitles show whenever the audio "
                 +"is in another language. Releases at or below max quality rank highest."
             }
-            div("fields") {
+            div(SettingsHtml.Css.FIELDS) {
                 selectField(
                     name = KEY_NZBCAST_LANGUAGE,
                     label = "Audio",
@@ -115,18 +112,20 @@ internal fun FlowContent.catalogPanel(
                     columns = 3,
                     errors = validation?.errorsForField(KEY_NZBCAST_MAX_QUALITY).orEmpty(),
                 )
-                div("field-group span6 checkbox-field") {
-                    hiddenInput(name = KEY_NZBCAST_PREWARM_NEXT_EPISODE) { value = "false" }
-                    label("checkbox-row") {
+                val prewarmClasses =
+                    "${SettingsHtml.Css.FIELD_GROUP} ${SettingsHtml.Css.span(6)} ${SettingsHtml.Css.CHECKBOX_FIELD}"
+                div(prewarmClasses) {
+                    hiddenInput(name = KEY_NZBCAST_PREWARM_NEXT_EPISODE) { value = SettingsHtml.Doc.BOOL_FALSE }
+                    label(SettingsHtml.Css.CHECKBOX_ROW) {
                         htmlFor = KEY_NZBCAST_PREWARM_NEXT_EPISODE
                         checkBoxInput(name = KEY_NZBCAST_PREWARM_NEXT_EPISODE) {
                             id = KEY_NZBCAST_PREWARM_NEXT_EPISODE
-                            value = "true"
+                            value = SettingsHtml.Doc.BOOL_TRUE
                             checked = prewarmNextEpisode
                         }
                         span { +"Pre-warm next episode search" }
                     }
-                    span("hint") {
+                    span(SettingsHtml.Css.HINT) {
                         +"Search indexers for the next episode near the end of playback so auto-play starts faster."
                     }
                 }

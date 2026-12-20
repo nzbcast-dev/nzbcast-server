@@ -91,12 +91,12 @@ private fun HTML.passwordSetupPage(
     problem: String?,
     saved: Boolean,
 ) {
-    lang = "en"
+    lang = SettingsHtml.Doc.LANG_EN
     head {
-        meta(charset = "utf-8")
+        meta(charset = SettingsHtml.Doc.CHARSET_UTF8)
         meta(
-            name = "viewport",
-            content = "width=device-width, initial-scale=1",
+            name = SettingsHtml.Doc.META_VIEWPORT,
+            content = SettingsHtml.Doc.VIEWPORT_CONTENT,
         )
         title("NzbCast settings")
         style { unsafe { raw(SETTINGS_STYLE) } }
@@ -104,29 +104,31 @@ private fun HTML.passwordSetupPage(
     body {
         header {
             h1 { +"NzbCast settings" }
-            p("muted") {
+            p(SettingsHtml.Css.MUTED) {
                 +"Set a password first. This page, the logs and apps signing in ask for it, with any user name. "
                 +"Until it is set, nothing else on the server works."
             }
         }
         if (saved) {
-            p("saved") { +"Saved. The server is restarting; reload this page in a few seconds and sign in with it." }
+            p(SettingsHtml.Css.SAVED) {
+                +"Saved. The server is restarting; reload this page in a few seconds and sign in with it."
+            }
             return@body
         }
         form(method = FormMethod.post) {
-            div("sections") {
+            div(SettingsHtml.Css.SECTIONS) {
                 section {
                     h2 { +"Password" }
-                    problem?.let { p("status failed") { +it } }
-                    div("fields") {
+                    problem?.let { p(SettingsHtml.Css.STATUS_FAILED) { +it } }
+                    div(SettingsHtml.Css.FIELDS) {
                         // Not read: it's there so a password manager saves a whole login for the sign-in page.
                         label {
-                            htmlFor = "username"
-                            span("label") { +"User name" }
-                            textInput(name = "username") {
-                                id = "username"
-                                value = "nzbcast"
-                                attributes["autocomplete"] = "username"
+                            htmlFor = SettingsHtml.Doc.FIELD_USERNAME
+                            span(SettingsHtml.Css.LABEL) { +"User name" }
+                            textInput(name = SettingsHtml.Doc.FIELD_USERNAME) {
+                                id = SettingsHtml.Doc.FIELD_USERNAME
+                                value = SettingsHtml.Doc.DEFAULT_USERNAME
+                                attributes[SettingsHtml.Attr.AUTOCOMPLETE] = SettingsHtml.Attr.AUTOCOMPLETE_USERNAME
                             }
                         }
                         passwordField(
@@ -151,10 +153,10 @@ private fun FlowContent.passwordField(
 ) {
     label {
         htmlFor = name
-        span("label") { +label }
+        span(SettingsHtml.Css.LABEL) { +label }
         passwordInput(name = name) {
             id = name
-            attributes["autocomplete"] = "new-password"
+            attributes[SettingsHtml.Attr.AUTOCOMPLETE] = SettingsHtml.Attr.AUTOCOMPLETE_NEW_PASSWORD
             required = true
         }
     }

@@ -28,34 +28,34 @@ internal fun FlowContent.cardHeader(
     cardTitle: String,
     removeAttribute: String,
 ) {
-    div("card-header") {
-        div("card-title-wrap") {
-            span("priority-badge") {
-                attributes["data-priority"] = ""
+    div(SettingsHtml.Css.CARD_HEADER) {
+        div(SettingsHtml.Css.CARD_TITLE_WRAP) {
+            span(SettingsHtml.Css.PRIORITY_BADGE) {
+                attributes[SettingsHtml.Attr.DATA_PRIORITY] = ""
                 +"#$displayPosition"
             }
-            span("card-title") {
-                attributes["data-card-title"] = ""
+            span(SettingsHtml.Css.CARD_TITLE) {
+                attributes[SettingsHtml.Attr.DATA_CARD_TITLE] = ""
                 +cardTitle
             }
         }
-        div("card-actions") {
+        div(SettingsHtml.Css.CARD_ACTIONS) {
             button(
-                classes = "button-secondary",
+                classes = SettingsHtml.Css.BUTTON_SECONDARY,
                 type = ButtonType.button,
             ) {
-                attributes["data-move-up"] = ""
+                attributes[SettingsHtml.Attr.DATA_MOVE_UP] = ""
                 +"Move Up"
             }
             button(
-                classes = "button-secondary",
+                classes = SettingsHtml.Css.BUTTON_SECONDARY,
                 type = ButtonType.button,
             ) {
-                attributes["data-move-down"] = ""
+                attributes[SettingsHtml.Attr.DATA_MOVE_DOWN] = ""
                 +"Move Down"
             }
             button(
-                classes = "button-danger",
+                classes = SettingsHtml.Css.BUTTON_DANGER,
                 type = ButtonType.button,
             ) {
                 attributes[removeAttribute] = ""
@@ -71,20 +71,20 @@ internal fun FlowContent.cardFooter(
     buttonId: String? = null,
     resultId: String? = null,
 ) {
-    div("card-footer") {
-        div("test-row") {
+    div(SettingsHtml.Css.CARD_FOOTER) {
+        div(SettingsHtml.Css.TEST_ROW) {
             button(
-                classes = "button-secondary",
+                classes = SettingsHtml.Css.BUTTON_SECONDARY,
                 type = ButtonType.button,
             ) {
                 buttonId?.let { id = it }
                 attributes[testAttributeName] = testAttributeValue
                 +"Test Connection"
             }
-            span("test-result") {
+            span(SettingsHtml.Css.TEST_RESULT) {
                 resultId?.let { id = it }
-                attributes["data-test-result"] = ""
-                attributes["hidden"] = ""
+                attributes[SettingsHtml.Attr.DATA_TEST_RESULT] = ""
+                attributes[SettingsHtml.Attr.HIDDEN] = ""
             }
         }
     }
@@ -96,16 +96,16 @@ internal fun FlowContent.inlineTestAction(
     resultId: String,
 ) {
     button(
-        classes = "button-secondary",
+        classes = SettingsHtml.Css.BUTTON_SECONDARY,
         type = ButtonType.button,
     ) {
         id = buttonId
-        attributes["data-test"] = testKind
+        attributes[SettingsHtml.Attr.DATA_TEST] = testKind
         +"Test"
     }
-    span("test-result") {
+    span(SettingsHtml.Css.TEST_RESULT) {
         id = resultId
-        attributes["hidden"] = ""
+        attributes[SettingsHtml.Attr.HIDDEN] = ""
     }
 }
 
@@ -127,18 +127,18 @@ internal fun FlowContent.textField(
     div(classes) {
         label {
             htmlFor = name
-            span("label") {
+            span(SettingsHtml.Css.LABEL) {
                 +label
-                if (required) span("required") { +"*" }
+                if (required) span(SettingsHtml.Css.REQUIRED) { +"*" }
             }
         }
         textInput(name = name) {
             id = name
             this.value = value
             placeholder?.let { this.placeholder = it }
-            if (numeric) attributes["inputmode"] = "numeric"
+            if (numeric) attributes[SettingsHtml.Attr.INPUTMODE] = SettingsHtml.Attr.INPUTMODE_NUMERIC
         }
-        hint?.let { span("hint") { +it } }
+        hint?.let { span(SettingsHtml.Css.HINT) { +it } }
         fieldErrorSpan(
             fieldName = name,
             errors = errors,
@@ -161,7 +161,7 @@ internal fun FlowContent.selectField(
     div(classes) {
         label {
             htmlFor = name
-            span("label") { +label }
+            span(SettingsHtml.Css.LABEL) { +label }
         }
         select {
             id = name
@@ -188,7 +188,7 @@ internal fun FlowContent.secretField(
     required: Boolean,
     hint: String? = null,
     columns: Int = 6,
-    autocomplete: String = "off",
+    autocomplete: String = SettingsHtml.Attr.AUTOCOMPLETE_OFF,
     errors: List<String> = emptyList(),
     clearName: String? = null,
     clearChecked: Boolean = false,
@@ -201,30 +201,30 @@ internal fun FlowContent.secretField(
     div(classes) {
         label {
             htmlFor = name
-            span("label") {
+            span(SettingsHtml.Css.LABEL) {
                 +label
-                if (required) span("required") { +"*" }
+                if (required) span(SettingsHtml.Css.REQUIRED) { +"*" }
             }
         }
         passwordInput(name = name) {
             id = name
-            attributes["autocomplete"] = autocomplete
-            attributes["data-has-saved"] = if (hasSaved) FLAG_TRUE else FLAG_FALSE
+            attributes[SettingsHtml.Attr.AUTOCOMPLETE] = autocomplete
+            attributes[SettingsHtml.Attr.DATA_HAS_SAVED] = if (hasSaved) FLAG_TRUE else FLAG_FALSE
             placeholder = if (hasSaved) SECRET_SET_PLACEHOLDER else SECRET_UNSET_PLACEHOLDER
         }
         if (clearName != null || testAction != null) {
-            div("inline-actions") {
+            div(SettingsHtml.Css.INLINE_ACTIONS) {
                 if (clearName != null) {
-                    label("clear-toggle") {
+                    label(SettingsHtml.Css.CLEAR_TOGGLE) {
                         htmlFor = clearName
                         input(
                             type = InputType.checkBox,
                             name = clearName,
                         ) {
                             id = clearName
-                            value = "true"
+                            value = SettingsHtml.Doc.BOOL_TRUE
                             checked = clearChecked
-                            attributes["data-clear-target"] = name
+                            attributes[SettingsHtml.Attr.DATA_CLEAR_TARGET] = name
                         }
                         span { +"Clear saved value" }
                     }
@@ -232,7 +232,7 @@ internal fun FlowContent.secretField(
                 testAction?.invoke(this)
             }
         }
-        hint?.let { span("hint") { +it } }
+        hint?.let { span(SettingsHtml.Css.HINT) { +it } }
         fieldErrorSpan(
             fieldName = name,
             errors = errors,
@@ -260,24 +260,24 @@ internal fun FlowContent.cardTextField(
     )
     div(classes) {
         label {
-            attributes["data-for-part"] = part
+            attributes[SettingsHtml.Attr.DATA_FOR_PART] = part
             if (!isTemplate) htmlFor = fieldName
-            span("label") {
+            span(SettingsHtml.Css.LABEL) {
                 +label
-                if (required) span("required") { +"*" }
+                if (required) span(SettingsHtml.Css.REQUIRED) { +"*" }
             }
         }
         textInput {
-            attributes["data-part"] = part
+            attributes[SettingsHtml.Attr.DATA_PART] = part
             if (!isTemplate) {
                 name = fieldName
                 id = fieldName
             }
             this.value = value
             placeholder?.let { this.placeholder = it }
-            if (numeric) attributes["inputmode"] = "numeric"
+            if (numeric) attributes[SettingsHtml.Attr.INPUTMODE] = SettingsHtml.Attr.INPUTMODE_NUMERIC
         }
-        hint?.let { span("hint") { +it } }
+        hint?.let { span(SettingsHtml.Css.HINT) { +it } }
         fieldErrorSpan(
             fieldName = if (isTemplate) null else fieldName,
             part = part,
@@ -307,16 +307,16 @@ internal fun FlowContent.cardSecretField(
     )
     div(classes) {
         label {
-            attributes["data-for-part"] = part
+            attributes[SettingsHtml.Attr.DATA_FOR_PART] = part
             if (!isTemplate) htmlFor = fieldName
-            span("label") {
+            span(SettingsHtml.Css.LABEL) {
                 +label
-                if (required) span("required") { +"*" }
+                if (required) span(SettingsHtml.Css.REQUIRED) { +"*" }
             }
         }
         passwordInput {
-            attributes["data-part"] = part
-            attributes["autocomplete"] = "off"
+            attributes[SettingsHtml.Attr.DATA_PART] = part
+            attributes[SettingsHtml.Attr.AUTOCOMPLETE] = SettingsHtml.Attr.AUTOCOMPLETE_OFF
             if (!isTemplate) {
                 name = fieldName
                 id = fieldName
@@ -324,25 +324,25 @@ internal fun FlowContent.cardSecretField(
             placeholder = if (hasSaved) SECRET_SET_PLACEHOLDER else SECRET_UNSET_PLACEHOLDER
         }
         if (hasSaved && !isTemplate) {
-            div("inline-actions") {
-                label("clear-toggle") {
-                    attributes["data-for-part"] = clearPart
+            div(SettingsHtml.Css.INLINE_ACTIONS) {
+                label(SettingsHtml.Css.CLEAR_TOGGLE) {
+                    attributes[SettingsHtml.Attr.DATA_FOR_PART] = clearPart
                     htmlFor = clearName
                     input(
                         type = InputType.checkBox,
                         name = clearName,
                     ) {
                         id = clearName
-                        value = "true"
+                        value = SettingsHtml.Doc.BOOL_TRUE
                         checked = clearChecked
-                        attributes["data-part"] = clearPart
-                        attributes["data-clear-target"] = fieldName
+                        attributes[SettingsHtml.Attr.DATA_PART] = clearPart
+                        attributes[SettingsHtml.Attr.DATA_CLEAR_TARGET] = fieldName
                     }
                     span { +"Clear saved value" }
                 }
             }
         }
-        hint?.let { span("hint") { +it } }
+        hint?.let { span(SettingsHtml.Css.HINT) { +it } }
         fieldErrorSpan(
             fieldName = if (isTemplate) null else fieldName,
             part = part,
@@ -360,22 +360,24 @@ internal fun FlowContent.cardCheckboxField(
     isTemplate: Boolean = false,
 ) {
     val fieldName = "$prefix$part"
-    div("field-group span$columns checkbox-field") {
+    val classes =
+        "${SettingsHtml.Css.FIELD_GROUP} ${SettingsHtml.Css.span(columns)} ${SettingsHtml.Css.CHECKBOX_FIELD}"
+    div(classes) {
         hiddenInput {
-            attributes["data-part"] = "${part}_HIDDEN"
+            attributes[SettingsHtml.Attr.DATA_PART] = "$part${SettingsHtml.Doc.HIDDEN_PART_SUFFIX}"
             if (!isTemplate) name = fieldName
-            value = "false"
+            value = SettingsHtml.Doc.BOOL_FALSE
         }
-        label("checkbox-row") {
-            attributes["data-for-part"] = part
+        label(SettingsHtml.Css.CHECKBOX_ROW) {
+            attributes[SettingsHtml.Attr.DATA_FOR_PART] = part
             if (!isTemplate) htmlFor = fieldName
             checkBoxInput {
-                attributes["data-part"] = part
+                attributes[SettingsHtml.Attr.DATA_PART] = part
                 if (!isTemplate) {
                     name = fieldName
                     id = fieldName
                 }
-                value = "true"
+                value = SettingsHtml.Doc.BOOL_TRUE
                 this.checked = checked
             }
             span { +label }
@@ -389,26 +391,26 @@ internal fun FlowContent.fieldErrorSpan(
     part: String? = null,
     elementId: String? = null,
 ) {
-    span("field-error") {
+    span(SettingsHtml.Css.FIELD_ERROR) {
         elementId?.let { id = it }
-        part?.let { attributes["data-error-part"] = it }
-        fieldName?.let { attributes["data-error-for"] = it }
-        if (errors.isEmpty()) attributes["hidden"] = ""
+        part?.let { attributes[SettingsHtml.Attr.DATA_ERROR_PART] = it }
+        fieldName?.let { attributes[SettingsHtml.Attr.DATA_ERROR_FOR] = it }
+        if (errors.isEmpty()) attributes[SettingsHtml.Attr.HIDDEN] = ""
         +errors.joinToString(" ")
     }
 }
 
 internal fun FlowContent.healthCheckButton(label: String) {
     button(
-        classes = "health-check",
+        classes = SettingsHtml.Css.HEALTH_CHECK,
         type = ButtonType.button,
     ) {
-        attributes["data-health-check"] = ROUTE_HEALTH
-        attributes["aria-live"] = "polite"
-        span("health-label") { +label }
-        span("health-icon") {
-            attributes["data-health-icon"] = ""
-            attributes["aria-hidden"] = "true"
+        attributes[SettingsHtml.Attr.DATA_HEALTH_CHECK] = ROUTE_HEALTH
+        attributes[SettingsHtml.Attr.ARIA_LIVE] = SettingsHtml.Attr.ARIA_LIVE_POLITE
+        span(SettingsHtml.Css.HEALTH_LABEL) { +label }
+        span(SettingsHtml.Css.HEALTH_ICON) {
+            attributes[SettingsHtml.Attr.DATA_HEALTH_ICON] = ""
+            attributes[SettingsHtml.Attr.ARIA_HIDDEN] = SettingsHtml.Doc.BOOL_TRUE
         }
     }
 }
@@ -417,6 +419,6 @@ private fun fieldGroupClasses(
     columns: Int,
     errors: List<String>,
 ): String = buildString {
-    append("field-group span$columns")
-    if (errors.isNotEmpty()) append(" field-invalid")
+    append("${SettingsHtml.Css.FIELD_GROUP} ${SettingsHtml.Css.span(columns)}")
+    if (errors.isNotEmpty()) append(" ${SettingsHtml.Css.FIELD_INVALID}")
 }

@@ -1,33 +1,38 @@
 package nzbcast.server.settings
 
 /** Vanilla JavaScript for sectioned tabs, dynamic indexer/block lists, inline validation, and live tests. */
-internal const val SETTINGS_SCRIPT = """
+internal val SETTINGS_SCRIPT = """
 (function () {
-  var SECTION_CATALOG = 'catalog';
-  var SECTION_INDEXERS = 'indexers';
-  var SECTION_USENET = 'usenet';
-  var SECTION_ACCESS = 'access';
-  var INDEXERS_ERROR_FIELD = 'INDEXERS';
-  var ENDPOINT_TEST_TMDB = '/settings/test/tmdb';
-  var ENDPOINT_TEST_OMDB = '/settings/test/omdb';
-  var ENDPOINT_TEST_INDEXER = '/settings/test/indexer';
-  var ENDPOINT_TEST_USENET = '/settings/test/usenet';
-  var INDEXER_PARTS = ['SOURCE_SLOT', 'NAME', 'URL', 'API_KEY', 'TIMEOUT', 'ENABLED'];
-  var BLOCK_PARTS = ['SOURCE_SLOT', 'HOST', 'PORT', 'TLS', 'USER', 'PASS', 'CONNECTIONS', 'ENABLED'];
+  var SECTION_CATALOG = '${SettingsSection.CATALOG.id}';
+  var SECTION_INDEXERS = '${SettingsSection.INDEXERS.id}';
+  var SECTION_USENET = '${SettingsSection.USENET.id}';
+  var SECTION_ACCESS = '${SettingsSection.ACCESS.id}';
+  var INDEXERS_ERROR_FIELD = '$INDEXERS_ERROR_FIELD';
+  var ENDPOINT_TEST_TMDB = '$PATH_TEST_TMDB';
+  var ENDPOINT_TEST_OMDB = '$PATH_TEST_OMDB';
+  var ENDPOINT_TEST_INDEXER = '$PATH_TEST_INDEXER';
+  var ENDPOINT_TEST_USENET = '$PATH_TEST_USENET';
+  var INDEXER_PARTS = [
+    '$SUFFIX_SOURCE_SLOT', '$SUFFIX_NAME', '$SUFFIX_URL', '$SUFFIX_API_KEY', '$SUFFIX_TIMEOUT', '$SUFFIX_ENABLED'
+  ];
+  var BLOCK_PARTS = [
+    '$SUFFIX_SOURCE_SLOT', '$SUFFIX_HOST', '$SUFFIX_PORT', '$SUFFIX_TLS',
+    '$SUFFIX_USER', '$SUFFIX_PASS', '$SUFFIX_CONNECTIONS', '$SUFFIX_ENABLED'
+  ];
 
-  var form = document.getElementById('settings-form');
+  var form = document.getElementById('${SettingsHtml.Id.SETTINGS_FORM}');
   if (!form) return;
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
-  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-tab-panel]'));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[${SettingsHtml.Attr.DATA_TAB}]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[${SettingsHtml.Attr.DATA_TAB_PANEL}]'));
   var validTabs = tabs.map(function (tab) { return tab.dataset.tab; });
 
   function activateTab(tabId, updateHash) {
     if (validTabs.indexOf(tabId) === -1) tabId = SECTION_CATALOG;
     tabs.forEach(function (tab) {
       var active = tab.dataset.tab === tabId;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.classList.toggle('${SettingsHtml.Css.ACTIVE}', active);
+      tab.setAttribute('${SettingsHtml.Attr.ARIA_SELECTED}', active ? 'true' : 'false');
     });
     panels.forEach(function (panel) {
       panel.hidden = panel.dataset.tabPanel !== tabId;
@@ -58,36 +63,36 @@ internal const val SETTINGS_SCRIPT = """
     if (nextHash && validTabs.indexOf(nextHash) !== -1) activateTab(nextHash, false);
   });
 
-  var indexerList = document.getElementById('indexer-list');
-  var indexerTemplate = document.getElementById('indexer-template');
-  var addIndexerButton = document.getElementById('add-indexer');
-  var blockList = document.getElementById('block-list');
-  var blockTemplate = document.getElementById('block-template');
-  var addBlockButton = document.getElementById('add-block');
-  var blocksEmpty = document.getElementById('blocks-empty');
+  var indexerList = document.getElementById('${SettingsHtml.Id.INDEXER_LIST}');
+  var indexerTemplate = document.getElementById('${SettingsHtml.Id.INDEXER_TEMPLATE}');
+  var addIndexerButton = document.getElementById('${SettingsHtml.Id.ADD_INDEXER}');
+  var blockList = document.getElementById('${SettingsHtml.Id.BLOCK_LIST}');
+  var blockTemplate = document.getElementById('${SettingsHtml.Id.BLOCK_TEMPLATE}');
+  var addBlockButton = document.getElementById('${SettingsHtml.Id.ADD_BLOCK}');
+  var blocksEmpty = document.getElementById('${SettingsHtml.Id.BLOCKS_EMPTY}');
 
   function indexerPrefix(slot) {
-    return slot === 1 ? 'NEWZNAB_' : 'NEWZNAB_' + slot + '_';
+    return slot === 1 ? '$INDEXER_PREFIX' : '$INDEXER_PREFIX' + slot + '_';
   }
 
   function blockPrefix(slot) {
-    return 'USENET_BLOCK_' + slot + '_';
+    return '$BLOCK_PREFIX' + slot + '_';
   }
 
   function updateIndexerCardTitle(card, slot) {
-    var titleElement = card.querySelector('[data-card-title]');
+    var titleElement = card.querySelector('[${SettingsHtml.Attr.DATA_CARD_TITLE}]');
     if (!titleElement) return;
-    var nameInput = card.querySelector('[data-part="NAME"]');
-    var urlInput = card.querySelector('[data-part="URL"]');
+    var nameInput = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_NAME"]');
+    var urlInput = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_URL"]');
     var name = nameInput ? nameInput.value.trim() : '';
     var url = urlInput ? urlInput.value.trim() : '';
     titleElement.textContent = name || url || ('Indexer #' + slot);
   }
 
   function updateBlockCardTitle(card, slot) {
-    var titleElement = card.querySelector('[data-card-title]');
+    var titleElement = card.querySelector('[${SettingsHtml.Attr.DATA_CARD_TITLE}]');
     if (!titleElement) return;
-    var hostInput = card.querySelector('[data-part="HOST"]');
+    var hostInput = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_HOST"]');
     var host = hostInput ? hostInput.value.trim() : '';
     titleElement.textContent = host || ('Block Server #' + slot);
   }
@@ -97,8 +102,8 @@ internal const val SETTINGS_SCRIPT = """
     var cards = Array.prototype.slice.call(list.querySelectorAll(cardSelector));
     if (emptyElement) emptyElement.hidden = cards.length > 0;
     cards.forEach(function (card, index) {
-      var moveUpButton = card.querySelector('[data-move-up]');
-      var moveDownButton = card.querySelector('[data-move-down]');
+      var moveUpButton = card.querySelector('[${SettingsHtml.Attr.DATA_MOVE_UP}]');
+      var moveDownButton = card.querySelector('[${SettingsHtml.Attr.DATA_MOVE_DOWN}]');
       if (moveUpButton) moveUpButton.disabled = index === 0;
       if (moveDownButton) moveDownButton.disabled = index === cards.length - 1;
       if (removeSelector) {
@@ -119,66 +124,70 @@ internal const val SETTINGS_SCRIPT = """
     cards.forEach(function (card, index) {
       var slot = index + 1;
       var prefix = options.prefixForSlot(slot);
-      var badge = card.querySelector('[data-priority]');
+      var badge = card.querySelector('[${SettingsHtml.Attr.DATA_PRIORITY}]');
       if (badge) badge.textContent = '#' + slot;
       options.updateTitle(card, slot);
 
       options.parts.forEach(function (part) {
-        var element = card.querySelector('[data-part="' + part + '"]');
+        var element = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="' + part + '"]');
         if (element) {
           element.name = prefix + part;
-          if (part !== 'SOURCE_SLOT') element.id = prefix + part;
+          if (part !== '$SUFFIX_SOURCE_SLOT') element.id = prefix + part;
         }
-        var hiddenInput = card.querySelector('[data-part="' + part + '_HIDDEN"]');
+        var hiddenSel = '[${SettingsHtml.Attr.DATA_PART}="' + part + '${SettingsHtml.Doc.HIDDEN_PART_SUFFIX}"]';
+        var hiddenInput = card.querySelector(hiddenSel);
         if (hiddenInput) hiddenInput.name = prefix + part;
-        var labelElement = card.querySelector('[data-for-part="' + part + '"]');
+        var labelElement = card.querySelector('[${SettingsHtml.Attr.DATA_FOR_PART}="' + part + '"]');
         if (labelElement) labelElement.htmlFor = prefix + part;
-        var errorElement = card.querySelector('[data-error-part="' + part + '"]');
+        var errorElement = card.querySelector('[${SettingsHtml.Attr.DATA_ERROR_PART}="' + part + '"]');
         if (errorElement) errorElement.dataset.errorFor = prefix + part;
       });
 
-      var clearCheckbox = card.querySelector('[data-part="' + options.clearPart + '"]');
+      var clearCheckbox = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="' + options.clearPart + '"]');
       if (clearCheckbox) {
-        clearCheckbox.name = 'CLEAR_' + prefix + options.clearSuffix;
-        clearCheckbox.id = 'CLEAR_' + prefix + options.clearSuffix;
+        clearCheckbox.name = '$CLEAR_PREFIX' + prefix + options.clearSuffix;
+        clearCheckbox.id = '$CLEAR_PREFIX' + prefix + options.clearSuffix;
         clearCheckbox.dataset.clearTarget = prefix + options.clearSuffix;
       }
-      var clearLabelElement = card.querySelector('[data-for-part="' + options.clearPart + '"]');
-      if (clearLabelElement) clearLabelElement.htmlFor = 'CLEAR_' + prefix + options.clearSuffix;
+      var clearLabelSel = '[${SettingsHtml.Attr.DATA_FOR_PART}="' + options.clearPart + '"]';
+      var clearLabelElement = card.querySelector(clearLabelSel);
+      if (clearLabelElement) clearLabelElement.htmlFor = '$CLEAR_PREFIX' + prefix + options.clearSuffix;
     });
   }
 
   function renumberIndexers() {
     renumberCardList({
       list: indexerList,
-      cardSelector: '[data-indexer-card]',
-      removeSelector: '[data-remove-indexer]',
+      cardSelector: '[${SettingsHtml.Attr.DATA_INDEXER_CARD}]',
+      removeSelector: '[${SettingsHtml.Attr.DATA_REMOVE_INDEXER}]',
       emptyElement: null,
       prefixForSlot: indexerPrefix,
       updateTitle: updateIndexerCardTitle,
       parts: INDEXER_PARTS,
-      clearPart: 'CLEAR_API_KEY',
-      clearSuffix: 'API_KEY'
+      clearPart: '$PART_CLEAR_API_KEY',
+      clearSuffix: '$SUFFIX_API_KEY'
     });
   }
 
   function renumberBlocks() {
     renumberCardList({
       list: blockList,
-      cardSelector: '[data-block-card]',
+      cardSelector: '[${SettingsHtml.Attr.DATA_BLOCK_CARD}]',
       removeSelector: null,
       emptyElement: blocksEmpty,
       prefixForSlot: blockPrefix,
       updateTitle: updateBlockCardTitle,
       parts: BLOCK_PARTS,
-      clearPart: 'CLEAR_PASS',
-      clearSuffix: 'PASS'
+      clearPart: '$PART_CLEAR_PASS',
+      clearSuffix: '$SUFFIX_PASS'
     });
   }
 
   function updateButtonStatesOnly() {
-    updateCardListButtonStates(indexerList, '[data-indexer-card]', '[data-remove-indexer]', null);
-    updateCardListButtonStates(blockList, '[data-block-card]', null, blocksEmpty);
+    var indexerCardSel = '[${SettingsHtml.Attr.DATA_INDEXER_CARD}]';
+    var removeIndexerSel = '[${SettingsHtml.Attr.DATA_REMOVE_INDEXER}]';
+    updateCardListButtonStates(indexerList, indexerCardSel, removeIndexerSel, null);
+    updateCardListButtonStates(blockList, '[${SettingsHtml.Attr.DATA_BLOCK_CARD}]', null, blocksEmpty);
   }
   updateButtonStatesOnly();
 
@@ -188,7 +197,7 @@ internal const val SETTINGS_SCRIPT = """
       indexerList.appendChild(clone);
       renumberIndexers();
       clearFieldError(INDEXERS_ERROR_FIELD);
-      var urlInput = clone.querySelector('[data-part="URL"]');
+      var urlInput = clone.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_URL"]');
       if (urlInput) urlInput.focus();
     });
   }
@@ -198,7 +207,7 @@ internal const val SETTINGS_SCRIPT = """
       var clone = blockTemplate.content.firstElementChild.cloneNode(true);
       blockList.appendChild(clone);
       renumberBlocks();
-      var hostInput = clone.querySelector('[data-part="HOST"]');
+      var hostInput = clone.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_HOST"]');
       if (hostInput) hostInput.focus();
     });
   }
@@ -208,7 +217,7 @@ internal const val SETTINGS_SCRIPT = """
     refreshSectionBadges();
     if (resultElement) {
       resultElement.hidden = false;
-      resultElement.className = 'test-result fail';
+      resultElement.className = '${SettingsHtml.Css.TEST_RESULT_FAIL}';
       resultElement.textContent = message;
     }
     return false;
@@ -241,75 +250,75 @@ internal const val SETTINGS_SCRIPT = """
 
   form.addEventListener('click', function (event) {
     var target = event.target;
-    var moveUpButton = target.closest('[data-move-up]');
+    var moveUpButton = target.closest('[${SettingsHtml.Attr.DATA_MOVE_UP}]');
     if (moveUpButton) {
-      var indexerUpCard = moveUpButton.closest('[data-indexer-card]');
+      var indexerUpCard = moveUpButton.closest('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]');
       if (indexerUpCard) moveCard(indexerUpCard, indexerUpCard.previousElementSibling, renumberIndexers);
-      var blockUpCard = moveUpButton.closest('[data-block-card]');
+      var blockUpCard = moveUpButton.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]');
       if (blockUpCard) moveCard(blockUpCard, blockUpCard.previousElementSibling, renumberBlocks);
       return;
     }
 
-    var moveDownButton = target.closest('[data-move-down]');
+    var moveDownButton = target.closest('[${SettingsHtml.Attr.DATA_MOVE_DOWN}]');
     if (moveDownButton) {
-      var indexerDownCard = moveDownButton.closest('[data-indexer-card]');
+      var indexerDownCard = moveDownButton.closest('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]');
       if (indexerDownCard && indexerDownCard.nextElementSibling) {
         moveCard(indexerDownCard.nextElementSibling, indexerDownCard, renumberIndexers);
       }
-      var blockDownCard = moveDownButton.closest('[data-block-card]');
+      var blockDownCard = moveDownButton.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]');
       if (blockDownCard && blockDownCard.nextElementSibling) {
         moveCard(blockDownCard.nextElementSibling, blockDownCard, renumberBlocks);
       }
       return;
     }
 
-    var removeIndexerButton = target.closest('[data-remove-indexer]');
+    var removeIndexerButton = target.closest('[${SettingsHtml.Attr.DATA_REMOVE_INDEXER}]');
     if (removeIndexerButton) {
-      var remainingCards = indexerList.querySelectorAll('[data-indexer-card]');
+      var remainingCards = indexerList.querySelectorAll('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]');
       if (remainingCards.length <= 1) {
         setFieldError(INDEXERS_ERROR_FIELD, 'At least one indexer is required.');
         refreshSectionBadges();
         return;
       }
-      removeIndexerButton.closest('[data-indexer-card]').remove();
+      removeIndexerButton.closest('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]').remove();
       renumberIndexers();
       clearFieldError(INDEXERS_ERROR_FIELD);
       refreshSectionBadges();
       return;
     }
 
-    var removeBlockButton = target.closest('[data-remove-block]');
+    var removeBlockButton = target.closest('[${SettingsHtml.Attr.DATA_REMOVE_BLOCK}]');
     if (removeBlockButton) {
-      removeBlockButton.closest('[data-block-card]').remove();
+      removeBlockButton.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]').remove();
       renumberBlocks();
       refreshSectionBadges();
       return;
     }
 
-    var testTmdbButton = target.closest('[data-test="tmdb"]');
+    var testTmdbButton = target.closest('[${SettingsHtml.Attr.DATA_TEST}="${SettingsHtml.Doc.TEST_KIND_TMDB}"]');
     if (testTmdbButton) {
-      var tokenInput = document.getElementById('TMDB_READ_TOKEN');
+      var tokenInput = document.getElementById('$KEY_TMDB_READ_TOKEN');
       var typedToken = tokenInput ? tokenInput.value.trim() : '';
-      var hasSavedToken = tokenInput && tokenInput.dataset.hasSaved === '1';
+      var hasSavedToken = tokenInput && tokenInput.dataset.hasSaved === '$FLAG_TRUE';
       runTest(
         testTmdbButton,
-        document.getElementById('test-result-tmdb'),
+        document.getElementById('${SettingsHtml.Id.TEST_RESULT_TMDB}'),
         ENDPOINT_TEST_TMDB,
         { token: typedToken ? tokenInput.value : null, useSaved: !typedToken && hasSavedToken }
       );
       return;
     }
 
-    var testOmdbButton = target.closest('[data-test="omdb"]');
+    var testOmdbButton = target.closest('[${SettingsHtml.Attr.DATA_TEST}="${SettingsHtml.Doc.TEST_KIND_OMDB}"]');
     if (testOmdbButton) {
-      var omdbInput = document.getElementById('OMDB_API_KEY');
-      var clearOmdbCheckbox = document.getElementById('CLEAR_OMDB_API_KEY');
+      var omdbInput = document.getElementById('$KEY_OMDB_API_KEY');
+      var clearOmdbCheckbox = document.getElementById('${KEY_OMDB_API_KEY.clearKey()}');
       var omdbCleared = Boolean(clearOmdbCheckbox && clearOmdbCheckbox.checked);
       var omdbTyped = omdbInput ? omdbInput.value.trim() : '';
-      var omdbHasSaved = omdbInput && omdbInput.dataset.hasSaved === '1';
+      var omdbHasSaved = omdbInput && omdbInput.dataset.hasSaved === '$FLAG_TRUE';
       runTest(
         testOmdbButton,
-        document.getElementById('test-result-omdb'),
+        document.getElementById('${SettingsHtml.Id.TEST_RESULT_OMDB}'),
         ENDPOINT_TEST_OMDB,
         {
           apiKey: omdbCleared ? null : (omdbTyped ? omdbInput.value : null),
@@ -319,29 +328,31 @@ internal const val SETTINGS_SCRIPT = """
       return;
     }
 
-    var testIndexerButton = target.closest('[data-test-indexer]');
+    var testIndexerButton = target.closest('[${SettingsHtml.Attr.DATA_TEST_INDEXER}]');
     if (testIndexerButton) {
       renumberIndexers();
-      var testIndexerCard = testIndexerButton.closest('[data-indexer-card]');
-      var indexerResultElement = testIndexerCard.querySelector('[data-test-result]');
-      var indexerUrl = testIndexerCard.querySelector('[data-part="URL"]').value.trim();
-      var indexerKeyInput = testIndexerCard.querySelector('[data-part="API_KEY"]');
-      var indexerClearCheckbox = testIndexerCard.querySelector('[data-part="CLEAR_API_KEY"]');
+      var testIndexerCard = testIndexerButton.closest('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]');
+      var indexerResultElement = testIndexerCard.querySelector('[${SettingsHtml.Attr.DATA_TEST_RESULT}]');
+      var indexerUrl = testIndexerCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_URL"]').value.trim();
+      var indexerKeyInput = testIndexerCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_API_KEY"]');
+      var clearKeySel = '[${SettingsHtml.Attr.DATA_PART}="$PART_CLEAR_API_KEY"]';
+      var indexerClearCheckbox = testIndexerCard.querySelector(clearKeySel);
       var indexerCleared = Boolean(indexerClearCheckbox && indexerClearCheckbox.checked);
       var indexerTypedKey = indexerKeyInput ? indexerKeyInput.value : '';
-      var indexerHasSaved = testIndexerCard.dataset.savedHasKey === '1';
-      var indexerSourceRaw = testIndexerCard.querySelector('[data-part="SOURCE_SLOT"]').value.trim();
+      var indexerHasSaved = testIndexerCard.dataset.savedHasKey === '$FLAG_TRUE';
+      var sourceSlotSel = '[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_SOURCE_SLOT"]';
+      var indexerSourceRaw = testIndexerCard.querySelector(sourceSlotSel).value.trim();
       var indexerSavedSlot = (!indexerCleared && indexerHasSaved && /^\d+$/.test(indexerSourceRaw))
         ? Number(indexerSourceRaw)
         : null;
-      var indexerTimeoutInput = testIndexerCard.querySelector('[data-part="TIMEOUT"]');
+      var indexerTimeoutInput = testIndexerCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_TIMEOUT"]');
       var indexerTimeoutRaw = indexerTimeoutInput ? indexerTimeoutInput.value.trim() : '';
       var indexerTimeout = parseOptionalInteger(
         indexerTimeoutRaw,
-        3,
-        120,
+        $MIN_INDEXER_TIMEOUT_SECONDS,
+        $MAX_INDEXER_TIMEOUT_SECONDS,
         indexerTimeoutInput ? indexerTimeoutInput.id : '',
-        'Timeout must be between 3 and 120 seconds.',
+        'Timeout must be between $MIN_INDEXER_TIMEOUT_SECONDS and $MAX_INDEXER_TIMEOUT_SECONDS seconds.',
         indexerResultElement
       );
       if (indexerTimeout === false) return;
@@ -359,27 +370,29 @@ internal const val SETTINGS_SCRIPT = """
       return;
     }
 
-    var testUsenetPrimaryButton = target.closest('[data-test-usenet="primary"]');
+    var testUsenetPrimarySel =
+      '[${SettingsHtml.Attr.DATA_TEST_USENET}="${SettingsHtml.Doc.TEST_KIND_PRIMARY_USENET}"]';
+    var testUsenetPrimaryButton = target.closest(testUsenetPrimarySel);
     if (testUsenetPrimaryButton) {
-      var primaryResultElement = document.getElementById('test-result-usenet-primary');
-      var primaryHost = document.getElementById('USENET_HOST').value.trim();
-      var primaryPortRaw = document.getElementById('USENET_PORT').value.trim();
+      var primaryResultElement = document.getElementById('${SettingsHtml.Id.TEST_RESULT_USENET_PRIMARY}');
+      var primaryHost = document.getElementById('$KEY_USENET_HOST').value.trim();
+      var primaryPortRaw = document.getElementById('$KEY_USENET_PORT').value.trim();
       var primaryPort = parseOptionalInteger(
         primaryPortRaw,
-        1,
-        65535,
-        'USENET_PORT',
-        'Port must be a whole number from 1 to 65535.',
+        $MIN_PORT,
+        $MAX_PORT,
+        '$KEY_USENET_PORT',
+        'Port must be a whole number from $MIN_PORT to $MAX_PORT.',
         primaryResultElement
       );
       if (primaryPort === false) return;
-      var primaryTls = document.getElementById('USENET_TLS').checked;
-      var primaryUsername = document.getElementById('USENET_USER').value;
-      var primaryPasswordInput = document.getElementById('USENET_PASS');
+      var primaryTls = document.getElementById('$KEY_USENET_TLS').checked;
+      var primaryUsername = document.getElementById('$KEY_USENET_USER').value;
+      var primaryPasswordInput = document.getElementById('$KEY_USENET_PASS');
       var primaryPassword = primaryPasswordInput ? primaryPasswordInput.value : '';
-      var primaryClearCheckbox = document.getElementById('CLEAR_USENET_PASS');
+      var primaryClearCheckbox = document.getElementById('${KEY_USENET_PASS.clearKey()}');
       var primaryCleared = Boolean(primaryClearCheckbox && primaryClearCheckbox.checked);
-      var primaryHasSaved = primaryPasswordInput && primaryPasswordInput.dataset.hasSaved === '1';
+      var primaryHasSaved = primaryPasswordInput && primaryPasswordInput.dataset.hasSaved === '$FLAG_TRUE';
       var useSavedPrimary = !primaryCleared && !primaryPassword.trim() && primaryHasSaved;
       runTest(
         testUsenetPrimaryButton,
@@ -391,38 +404,40 @@ internal const val SETTINGS_SCRIPT = """
           tls: primaryTls,
           username: primaryUsername.trim() ? primaryUsername : null,
           password: primaryCleared ? null : (primaryPassword.trim() ? primaryPassword : null),
-          savedKind: useSavedPrimary ? 'primary' : null,
+          savedKind: useSavedPrimary ? '${SettingsHtml.Doc.TEST_KIND_PRIMARY_USENET}' : null,
           savedSlot: null
         }
       );
       return;
     }
 
-    var testUsenetBlockButton = target.closest('[data-test-block]');
+    var testUsenetBlockButton = target.closest('[${SettingsHtml.Attr.DATA_TEST_BLOCK}]');
     if (testUsenetBlockButton) {
       renumberBlocks();
-      var testBlockCard = testUsenetBlockButton.closest('[data-block-card]');
-      var blockResultElement = testBlockCard.querySelector('[data-test-result]');
-      var blockHost = testBlockCard.querySelector('[data-part="HOST"]').value.trim();
-      var blockPortInput = testBlockCard.querySelector('[data-part="PORT"]');
+      var testBlockCard = testUsenetBlockButton.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]');
+      var blockResultElement = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_TEST_RESULT}]');
+      var blockHost = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_HOST"]').value.trim();
+      var blockPortInput = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_PORT"]');
       var blockPortRaw = blockPortInput ? blockPortInput.value.trim() : '';
       var blockPort = parseOptionalInteger(
         blockPortRaw,
-        1,
-        65535,
+        $MIN_PORT,
+        $MAX_PORT,
         blockPortInput ? blockPortInput.id : '',
-        'Port must be a whole number from 1 to 65535.',
+        'Port must be a whole number from $MIN_PORT to $MAX_PORT.',
         blockResultElement
       );
       if (blockPort === false) return;
-      var blockTls = testBlockCard.querySelector('[data-part="TLS"]').checked;
-      var blockUsername = testBlockCard.querySelector('[data-part="USER"]').value;
-      var blockPasswordInput = testBlockCard.querySelector('[data-part="PASS"]');
+      var blockTls = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_TLS"]').checked;
+      var blockUsername = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_USER"]').value;
+      var blockPasswordInput = testBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_PASS"]');
       var blockPassword = blockPasswordInput ? blockPasswordInput.value : '';
-      var blockClearCheckbox = testBlockCard.querySelector('[data-part="CLEAR_PASS"]');
+      var clearPassSel = '[${SettingsHtml.Attr.DATA_PART}="$PART_CLEAR_PASS"]';
+      var blockClearCheckbox = testBlockCard.querySelector(clearPassSel);
       var blockCleared = Boolean(blockClearCheckbox && blockClearCheckbox.checked);
-      var blockHasSaved = testBlockCard.dataset.savedHasPass === '1';
-      var blockSourceRaw = testBlockCard.querySelector('[data-part="SOURCE_SLOT"]').value.trim();
+      var blockHasSaved = testBlockCard.dataset.savedHasPass === '$FLAG_TRUE';
+      var blockSourceSel = '[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_SOURCE_SLOT"]';
+      var blockSourceRaw = testBlockCard.querySelector(blockSourceSel).value.trim();
       var blockSavedSlot = (!blockCleared && !blockPassword.trim() && blockHasSaved && /^\d+$/.test(blockSourceRaw))
         ? Number(blockSourceRaw)
         : null;
@@ -436,7 +451,7 @@ internal const val SETTINGS_SCRIPT = """
           tls: blockTls,
           username: blockUsername.trim() ? blockUsername : null,
           password: blockCleared ? null : (blockPassword.trim() ? blockPassword : null),
-          savedKind: blockSavedSlot !== null ? 'block' : null,
+          savedKind: blockSavedSlot !== null ? '${SettingsHtml.Doc.TEST_KIND_BLOCK_USENET}' : null,
           savedSlot: blockSavedSlot
         }
       );
@@ -447,7 +462,7 @@ internal const val SETTINGS_SCRIPT = """
     if (!resultElement) return;
     button.disabled = true;
     resultElement.hidden = false;
-    resultElement.className = 'test-result loading';
+    resultElement.className = '${SettingsHtml.Css.TEST_RESULT_LOADING}';
     resultElement.textContent = 'Testing...';
     fetch(endpoint, {
       method: 'POST',
@@ -462,11 +477,13 @@ internal const val SETTINGS_SCRIPT = """
       .then(function (responsePayload) {
         var data = responsePayload.data || {};
         var suffix = typeof data.latencyMs === 'number' ? ' (' + data.latencyMs + ' ms)' : '';
-        resultElement.className = 'test-result ' + (data.ok ? 'ok' : 'fail');
+        resultElement.className = data.ok
+          ? '${SettingsHtml.Css.TEST_RESULT_OK}'
+          : '${SettingsHtml.Css.TEST_RESULT_FAIL}';
         resultElement.textContent = (data.message || 'Done.') + suffix;
       })
       .catch(function () {
-        resultElement.className = 'test-result fail';
+        resultElement.className = '${SettingsHtml.Css.TEST_RESULT_FAIL}';
         resultElement.textContent = 'Request failed. Check server connection.';
       })
       .then(function () {
@@ -476,13 +493,15 @@ internal const val SETTINGS_SCRIPT = """
 
   form.addEventListener('change', function (event) {
     var target = event.target;
-    if (target.id === 'USENET_TLS' || target.dataset.part === 'TLS') {
-      target.dataset.tlsManual = '1';
+    if (target.id === '$KEY_USENET_TLS' || target.dataset.part === '$SUFFIX_TLS') {
+      target.dataset.tlsManual = '$FLAG_TRUE';
       return;
     }
-    if (target.dataset.part === 'ENABLED' && indexerList && target.closest('[data-indexer-card]')) {
+    var indexerCardSel = '[${SettingsHtml.Attr.DATA_INDEXER_CARD}]';
+    if (target.dataset.part === '$SUFFIX_ENABLED' && indexerList && target.closest(indexerCardSel)) {
+      var enabledSel = indexerCardSel + ' [${SettingsHtml.Attr.DATA_PART}="$SUFFIX_ENABLED"]';
       var anyEnabled = Array.prototype.slice.call(
-        indexerList.querySelectorAll('[data-indexer-card] [data-part="ENABLED"]')
+        indexerList.querySelectorAll(enabledSel)
       ).some(function (checkbox) { return checkbox.checked; });
       if (anyEnabled) {
         clearFieldError(INDEXERS_ERROR_FIELD);
@@ -491,7 +510,7 @@ internal const val SETTINGS_SCRIPT = """
       return;
     }
     if (target.type !== 'checkbox' || !target.dataset.clearTarget || !target.checked) return;
-    var group = target.closest('.field-group');
+    var group = target.closest('.${SettingsHtml.Css.FIELD_GROUP}');
     var secretInput = (group && group.querySelector('input[type="password"]')) ||
       document.getElementById(target.dataset.clearTarget);
     if (secretInput) secretInput.value = '';
@@ -499,42 +518,49 @@ internal const val SETTINGS_SCRIPT = """
 
   form.addEventListener('input', function (event) {
     var target = event.target;
-    if (target.id === 'USENET_PORT') {
-      var primaryTlsCheckbox = document.getElementById('USENET_TLS');
-      if (primaryTlsCheckbox && primaryTlsCheckbox.dataset.tlsManual !== '1') {
-        primaryTlsCheckbox.checked = target.value.trim() !== '119';
+    if (target.id === '$KEY_USENET_PORT') {
+      var primaryTlsCheckbox = document.getElementById('$KEY_USENET_TLS');
+      if (primaryTlsCheckbox && primaryTlsCheckbox.dataset.tlsManual !== '$FLAG_TRUE') {
+        primaryTlsCheckbox.checked = target.value.trim() !== '$PLAIN_NNTP_PORT';
       }
-    } else if (target.dataset.part === 'PORT') {
-      var portBlockCard = target.closest('[data-block-card]');
-      var blockTlsCheckbox = portBlockCard ? portBlockCard.querySelector('[data-part="TLS"]') : null;
-      if (blockTlsCheckbox && blockTlsCheckbox.dataset.tlsManual !== '1') {
-        blockTlsCheckbox.checked = target.value.trim() !== '119';
+    } else if (target.dataset.part === '$SUFFIX_PORT') {
+      var portBlockCard = target.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]');
+      var blockTlsCheckbox = portBlockCard
+        ? portBlockCard.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_TLS"]')
+        : null;
+      if (blockTlsCheckbox && blockTlsCheckbox.dataset.tlsManual !== '$FLAG_TRUE') {
+        blockTlsCheckbox.checked = target.value.trim() !== '$PLAIN_NNTP_PORT';
       }
     }
 
-    var indexerCard = target.closest('[data-indexer-card]');
-    if (indexerCard && (target.dataset.part === 'NAME' || target.dataset.part === 'URL')) {
-      var indexerCards = Array.prototype.slice.call(indexerList.querySelectorAll('[data-indexer-card]'));
+    var indexerCard = target.closest('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]');
+    if (indexerCard && (target.dataset.part === '$SUFFIX_NAME' || target.dataset.part === '$SUFFIX_URL')) {
+      var indexerCards = Array.prototype.slice.call(
+        indexerList.querySelectorAll('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]')
+      );
       updateIndexerCardTitle(indexerCard, indexerCards.indexOf(indexerCard) + 1);
     }
 
-    var blockCard = target.closest('[data-block-card]');
-    if (blockCard && target.dataset.part === 'HOST') {
-      var blockCards = Array.prototype.slice.call(blockList.querySelectorAll('[data-block-card]'));
+    var blockCard = target.closest('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]');
+    if (blockCard && target.dataset.part === '$SUFFIX_HOST') {
+      var blockCards = Array.prototype.slice.call(
+        blockList.querySelectorAll('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]')
+      );
       updateBlockCardTitle(blockCard, blockCards.indexOf(blockCard) + 1);
     }
 
     if (target.type === 'password' && target.value.length > 0) {
-      var clearCheckbox = document.getElementById('CLEAR_' + target.id);
-      if (!clearCheckbox && target.closest('.field-group')) {
-        clearCheckbox = target.closest('.field-group').querySelector('input[type="checkbox"][data-clear-target]');
+      var clearCheckbox = document.getElementById('$CLEAR_PREFIX' + target.id);
+      var group = target.closest('.${SettingsHtml.Css.FIELD_GROUP}');
+      if (!clearCheckbox && group) {
+        clearCheckbox = group.querySelector('input[type="checkbox"][${SettingsHtml.Attr.DATA_CLEAR_TARGET}]');
       }
       if (clearCheckbox && clearCheckbox.checked) clearCheckbox.checked = false;
     }
 
     if (target.id) {
       clearFieldError(target.id);
-      if (target.id === 'NZBCAST_PASSWORD') clearFieldError('NZBCAST_PASSWORD_CONFIRM');
+      if (target.id === '$KEY_NZBCAST_PASSWORD') clearFieldError('$KEY_NZBCAST_PASSWORD_CONFIRM');
       refreshSectionBadges();
     }
   });
@@ -631,44 +657,44 @@ internal const val SETTINGS_SCRIPT = """
   }
 
   function clearFieldError(fieldName) {
-    var errorElement = form.querySelector('[data-error-for="' + fieldName + '"]');
+    var errorElement = form.querySelector('[${SettingsHtml.Attr.DATA_ERROR_FOR}="' + fieldName + '"]');
     if (!errorElement) return;
     errorElement.textContent = '';
     errorElement.hidden = true;
-    var group = errorElement.closest('.field-group') || errorElement.closest('label');
-    if (group) group.classList.remove('field-invalid');
+    var group = errorElement.closest('.${SettingsHtml.Css.FIELD_GROUP}') || errorElement.closest('label');
+    if (group) group.classList.remove('${SettingsHtml.Css.FIELD_INVALID}');
   }
 
   function setFieldError(fieldName, message) {
-    var errorElement = form.querySelector('[data-error-for="' + fieldName + '"]');
+    var errorElement = form.querySelector('[${SettingsHtml.Attr.DATA_ERROR_FOR}="' + fieldName + '"]');
     if (!errorElement) return;
     errorElement.textContent = message;
     errorElement.hidden = false;
-    var group = errorElement.closest('.field-group') || errorElement.closest('label');
-    if (group) group.classList.add('field-invalid');
+    var group = errorElement.closest('.${SettingsHtml.Css.FIELD_GROUP}') || errorElement.closest('label');
+    if (group) group.classList.add('${SettingsHtml.Css.FIELD_INVALID}');
   }
 
   function clearAllErrors() {
-    form.querySelectorAll('[data-error-for]').forEach(function (element) {
+    form.querySelectorAll('[${SettingsHtml.Attr.DATA_ERROR_FOR}]').forEach(function (element) {
       element.textContent = '';
       element.hidden = true;
     });
-    form.querySelectorAll('.field-invalid').forEach(function (element) {
-      element.classList.remove('field-invalid');
+    form.querySelectorAll('.${SettingsHtml.Css.FIELD_INVALID}').forEach(function (element) {
+      element.classList.remove('${SettingsHtml.Css.FIELD_INVALID}');
     });
-    var clientBanner = document.getElementById('client-error-banner');
+    var clientBanner = document.getElementById('${SettingsHtml.Id.CLIENT_ERROR_BANNER}');
     if (clientBanner) clientBanner.hidden = true;
-    var serverBanner = document.getElementById('server-error-banner');
+    var serverBanner = document.getElementById('${SettingsHtml.Id.SERVER_ERROR_BANNER}');
     if (serverBanner) serverBanner.hidden = true;
   }
 
   function refreshSectionBadges() {
     validTabs.forEach(function (tabId) {
-      var panel = document.querySelector('[data-tab-panel="' + tabId + '"]');
-      var badge = document.querySelector('[data-tab-badge="' + tabId + '"]');
+      var panel = document.querySelector('[${SettingsHtml.Attr.DATA_TAB_PANEL}="' + tabId + '"]');
+      var badge = document.querySelector('[${SettingsHtml.Attr.DATA_TAB_BADGE}="' + tabId + '"]');
       if (!panel || !badge) return;
       var count = 0;
-      panel.querySelectorAll('[data-error-for]').forEach(function (element) {
+      panel.querySelectorAll('[${SettingsHtml.Attr.DATA_ERROR_FOR}]').forEach(function (element) {
         if (!element.hidden && element.textContent.trim().length > 0) count++;
       });
       badge.hidden = count === 0;
@@ -735,23 +761,23 @@ internal const val SETTINGS_SCRIPT = """
     }
 
     function validateIndexerApiKey(card, prefix, trimmedUrl) {
-      var apiKeyValue = card.querySelector('[data-part="API_KEY"]').value;
+      var apiKeyValue = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_API_KEY"]').value;
       if (hasLineBreak(apiKeyValue)) {
-        addError(prefix + 'API_KEY', SECTION_INDEXERS, 'API key must not contain line breaks.');
+        addError(prefix + '$SUFFIX_API_KEY', SECTION_INDEXERS, 'API key must not contain line breaks.');
         return;
       }
-      var clearCheckbox = card.querySelector('[data-part="CLEAR_API_KEY"]');
+      var clearCheckbox = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$PART_CLEAR_API_KEY"]');
       var cleared = Boolean(clearCheckbox && clearCheckbox.checked);
-      var hasSaved = card.dataset.savedHasKey === '1';
+      var hasSaved = card.dataset.savedHasKey === '$FLAG_TRUE';
       var savedUrl = (card.dataset.savedUrl || '').trim();
-      var sourceSlot = card.querySelector('[data-part="SOURCE_SLOT"]').value.trim();
+      var sourceSlot = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_SOURCE_SLOT"]').value.trim();
       var hasTypedKey = !cleared && apiKeyValue.trim().length > 0;
       var hasRetainedKey = !cleared && apiKeyValue.trim().length === 0 &&
         hasSaved && sourceSlot.length > 0 && trimmedUrl === savedUrl;
       if (hasTypedKey || hasRetainedKey) return;
       var urlChanged = hasSaved && sourceSlot.length > 0 && savedUrl !== trimmedUrl;
       addError(
-        prefix + 'API_KEY',
+        prefix + '$SUFFIX_API_KEY',
         SECTION_INDEXERS,
         urlChanged ? 'Enter an API key for the new indexer URL.' : 'Indexer API key is required.'
       );
@@ -759,120 +785,135 @@ internal const val SETTINGS_SCRIPT = """
 
     function validateIndexerCard(card, index) {
       var prefix = indexerPrefix(index + 1);
-      var nameValue = card.querySelector('[data-part="NAME"]').value;
-      var urlValue = card.querySelector('[data-part="URL"]').value;
-      var timeoutValue = card.querySelector('[data-part="TIMEOUT"]').value;
+      var nameValue = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_NAME"]').value;
+      var urlValue = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_URL"]').value;
+      var timeoutValue = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_TIMEOUT"]').value;
       if (hasLineBreak(nameValue)) {
-        addError(prefix + 'NAME', SECTION_INDEXERS, 'Indexer name must not contain line breaks.');
+        addError(prefix + '$SUFFIX_NAME', SECTION_INDEXERS, 'Indexer name must not contain line breaks.');
       }
-      validateIndexerUrl(urlValue, prefix + 'URL');
+      validateIndexerUrl(urlValue, prefix + '$SUFFIX_URL');
       validateIndexerApiKey(card, prefix, urlValue.trim());
       validateIntegerRange(
         timeoutValue,
-        prefix + 'TIMEOUT',
+        prefix + '$SUFFIX_TIMEOUT',
         SECTION_INDEXERS,
         'Timeout',
-        3,
-        120,
-        'Timeout must be between 3 and 120 seconds.'
+        $MIN_INDEXER_TIMEOUT_SECONDS,
+        $MAX_INDEXER_TIMEOUT_SECONDS,
+        'Timeout must be between $MIN_INDEXER_TIMEOUT_SECONDS and $MAX_INDEXER_TIMEOUT_SECONDS seconds.'
       );
     }
 
     function validateBlockCard(card, index) {
       var prefix = blockPrefix(index + 1);
-      var blockHost = card.querySelector('[data-part="HOST"]').value;
-      var blockPort = card.querySelector('[data-part="PORT"]').value;
-      var blockUsername = card.querySelector('[data-part="USER"]').value;
-      var blockPassword = card.querySelector('[data-part="PASS"]').value;
-      var blockConnections = card.querySelector('[data-part="CONNECTIONS"]').value;
+      var blockHost = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_HOST"]').value;
+      var blockPort = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_PORT"]').value;
+      var blockUsername = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_USER"]').value;
+      var blockPassword = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_PASS"]').value;
+      var blockConnections = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_CONNECTIONS"]').value;
 
-      validateHostField(blockHost, prefix + 'HOST', 'Block server host is required.');
-      validateIntegerRange(blockPort, prefix + 'PORT', SECTION_USENET, 'Port', 1, 65535);
+      validateHostField(blockHost, prefix + '$SUFFIX_HOST', 'Block server host is required.');
+      validateIntegerRange(blockPort, prefix + '$SUFFIX_PORT', SECTION_USENET, 'Port', $MIN_PORT, $MAX_PORT);
       if (hasLineBreak(blockUsername)) {
-        addError(prefix + 'USER', SECTION_USENET, 'Username must not contain line breaks.');
+        addError(prefix + '$SUFFIX_USER', SECTION_USENET, 'Username must not contain line breaks.');
       }
       if (hasLineBreak(blockPassword)) {
-        addError(prefix + 'PASS', SECTION_USENET, 'Password must not contain line breaks.');
+        addError(prefix + '$SUFFIX_PASS', SECTION_USENET, 'Password must not contain line breaks.');
       }
-      validateIntegerRange(blockConnections, prefix + 'CONNECTIONS', SECTION_USENET, 'Connections', 1, 200);
+      validateIntegerRange(
+        blockConnections,
+        prefix + '$SUFFIX_CONNECTIONS',
+        SECTION_USENET,
+        'Connections',
+        $MIN_CONNECTIONS,
+        $MAX_CONNECTIONS
+      );
     }
 
     function validateHostnamesField(hostnamesValue) {
       if (hasLineBreak(hostnamesValue) || hasControlCharacters(hostnamesValue)) {
-        addError('NZBCAST_HOSTNAMES', SECTION_ACCESS, 'Hostnames must not contain control characters.');
+        addError('$KEY_NZBCAST_HOSTNAMES', SECTION_ACCESS, 'Hostnames must not contain control characters.');
         return;
       }
       if (!hostnamesValue.trim()) return;
       var tokens = hostnamesValue.split(/[,\s]+/).map(function (token) { return token.trim(); }).filter(Boolean);
       var badToken = tokens.find(function (token) { return !isValidHostOrIp(token); });
       if (badToken) {
-        addError('NZBCAST_HOSTNAMES', SECTION_ACCESS, 'Invalid hostname or IP address: ' + badToken + '.');
+        addError('$KEY_NZBCAST_HOSTNAMES', SECTION_ACCESS, 'Invalid hostname or IP address: ' + badToken + '.');
       }
     }
 
-    var tmdbInput = document.getElementById('TMDB_READ_TOKEN');
+    var tmdbInput = document.getElementById('$KEY_TMDB_READ_TOKEN');
     var tmdbValue = tmdbInput ? tmdbInput.value : '';
     if (hasLineBreak(tmdbValue)) {
-      addError('TMDB_READ_TOKEN', SECTION_CATALOG, 'TMDB token must not contain line breaks.');
-    } else if (!tmdbValue.trim() && (!tmdbInput || tmdbInput.dataset.hasSaved !== '1')) {
-      addError('TMDB_READ_TOKEN', SECTION_CATALOG, 'TMDB read access token is required.');
+      addError('$KEY_TMDB_READ_TOKEN', SECTION_CATALOG, 'TMDB token must not contain line breaks.');
+    } else if (!tmdbValue.trim() && (!tmdbInput || tmdbInput.dataset.hasSaved !== '$FLAG_TRUE')) {
+      addError('$KEY_TMDB_READ_TOKEN', SECTION_CATALOG, 'TMDB read access token is required.');
     }
-    var omdbInput = document.getElementById('OMDB_API_KEY');
+    var omdbInput = document.getElementById('$KEY_OMDB_API_KEY');
     if (omdbInput && hasLineBreak(omdbInput.value)) {
-      addError('OMDB_API_KEY', SECTION_CATALOG, 'OMDb API key must not contain line breaks.');
+      addError('$KEY_OMDB_API_KEY', SECTION_CATALOG, 'OMDb API key must not contain line breaks.');
     }
 
-    var indexerCards = Array.prototype.slice.call(indexerList.querySelectorAll('[data-indexer-card]'));
+    var indexerCards = Array.prototype.slice.call(
+      indexerList.querySelectorAll('[${SettingsHtml.Attr.DATA_INDEXER_CARD}]')
+    );
     if (indexerCards.length === 0) {
       addError(INDEXERS_ERROR_FIELD, SECTION_INDEXERS, 'At least one indexer is required.');
     } else if (!indexerCards.some(function (card) {
-      var checkbox = card.querySelector('[data-part="ENABLED"]');
+      var checkbox = card.querySelector('[${SettingsHtml.Attr.DATA_PART}="$SUFFIX_ENABLED"]');
       return checkbox && checkbox.checked;
     })) {
       addError(INDEXERS_ERROR_FIELD, SECTION_INDEXERS, 'At least one indexer must be enabled.');
     }
     indexerCards.forEach(validateIndexerCard);
 
-    validateHostField(document.getElementById('USENET_HOST').value, 'USENET_HOST', 'Usenet host is required.');
+    validateHostField(
+      document.getElementById('$KEY_USENET_HOST').value,
+      '$KEY_USENET_HOST',
+      'Usenet host is required.'
+    );
     validateIntegerRange(
-      document.getElementById('USENET_PORT').value,
-      'USENET_PORT',
+      document.getElementById('$KEY_USENET_PORT').value,
+      '$KEY_USENET_PORT',
       SECTION_USENET,
       'Port',
-      1,
-      65535
+      $MIN_PORT,
+      $MAX_PORT
     );
-    if (hasLineBreak(document.getElementById('USENET_USER').value)) {
-      addError('USENET_USER', SECTION_USENET, 'Username must not contain line breaks.');
+    if (hasLineBreak(document.getElementById('$KEY_USENET_USER').value)) {
+      addError('$KEY_USENET_USER', SECTION_USENET, 'Username must not contain line breaks.');
     }
-    if (hasLineBreak(document.getElementById('USENET_PASS').value)) {
-      addError('USENET_PASS', SECTION_USENET, 'Password must not contain line breaks.');
+    if (hasLineBreak(document.getElementById('$KEY_USENET_PASS').value)) {
+      addError('$KEY_USENET_PASS', SECTION_USENET, 'Password must not contain line breaks.');
     }
     validateIntegerRange(
-      document.getElementById('USENET_CONNECTIONS').value,
-      'USENET_CONNECTIONS',
+      document.getElementById('$KEY_USENET_CONNECTIONS').value,
+      '$KEY_USENET_CONNECTIONS',
       SECTION_USENET,
       'Connections',
-      1,
-      200
+      $MIN_CONNECTIONS,
+      $MAX_CONNECTIONS
     );
 
-    var blockCards = Array.prototype.slice.call(blockList.querySelectorAll('[data-block-card]'));
+    var blockCards = Array.prototype.slice.call(
+      blockList.querySelectorAll('[${SettingsHtml.Attr.DATA_BLOCK_CARD}]')
+    );
     blockCards.forEach(validateBlockCard);
 
-    var passwordValue = document.getElementById('NZBCAST_PASSWORD').value;
-    var passwordConfirmValue = document.getElementById('NZBCAST_PASSWORD_CONFIRM').value;
+    var passwordValue = document.getElementById('$KEY_NZBCAST_PASSWORD').value;
+    var passwordConfirmValue = document.getElementById('$KEY_NZBCAST_PASSWORD_CONFIRM').value;
     if (hasLineBreak(passwordValue)) {
-      addError('NZBCAST_PASSWORD', SECTION_ACCESS, 'Password must not contain line breaks.');
+      addError('$KEY_NZBCAST_PASSWORD', SECTION_ACCESS, 'Password must not contain line breaks.');
     }
     if (hasLineBreak(passwordConfirmValue)) {
-      addError('NZBCAST_PASSWORD_CONFIRM', SECTION_ACCESS, 'Password confirmation must not contain line breaks.');
+      addError('$KEY_NZBCAST_PASSWORD_CONFIRM', SECTION_ACCESS, 'Password confirmation must not contain line breaks.');
     }
     if ((passwordValue.trim().length > 0 || passwordConfirmValue.trim().length > 0) &&
         passwordValue.trim() !== passwordConfirmValue.trim()) {
-      addError('NZBCAST_PASSWORD_CONFIRM', SECTION_ACCESS, 'Passwords do not match.');
+      addError('$KEY_NZBCAST_PASSWORD_CONFIRM', SECTION_ACCESS, 'Passwords do not match.');
     }
-    validateHostnamesField(document.getElementById('NZBCAST_HOSTNAMES').value);
+    validateHostnamesField(document.getElementById('$KEY_NZBCAST_HOSTNAMES').value);
 
     errors.forEach(function (error) {
       setFieldError(error.field, error.message);
@@ -880,7 +921,7 @@ internal const val SETTINGS_SCRIPT = """
     refreshSectionBadges();
 
     if (errors.length > 0) {
-      var clientBanner = document.getElementById('client-error-banner');
+      var clientBanner = document.getElementById('${SettingsHtml.Id.CLIENT_ERROR_BANNER}');
       if (clientBanner) clientBanner.hidden = false;
       activateTab(errors[0].section, false);
       var firstField = document.getElementById(errors[0].field);
@@ -899,15 +940,15 @@ internal const val SETTINGS_SCRIPT = """
     '<path d="M4 4L12 12M12 4L4 12"/></svg>';
 
   function bindHealthButtons() {
-    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-health-check]'));
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[${SettingsHtml.Attr.DATA_HEALTH_CHECK}]'));
     buttons.forEach(function (button) {
       button.addEventListener('click', function () {
-        var endpoint = button.dataset.healthCheck || '/health';
-        var icon = button.querySelector('[data-health-icon]');
+        var endpoint = button.dataset.healthCheck || '$ROUTE_HEALTH';
+        var icon = button.querySelector('[${SettingsHtml.Attr.DATA_HEALTH_ICON}]');
         button.disabled = true;
         button.title = 'Checking health...';
         if (icon) {
-          icon.className = 'health-icon is-loading';
+          icon.className = '${SettingsHtml.Css.HEALTH_ICON_LOADING}';
           icon.innerHTML = '';
         }
         fetch(endpoint, { method: 'GET', cache: 'no-store' })
@@ -916,7 +957,9 @@ internal const val SETTINGS_SCRIPT = """
               var statusText = (body || '').trim();
               var healthy = response.ok && statusText.toLowerCase() === 'ok';
               if (icon) {
-                icon.className = 'health-icon ' + (healthy ? 'is-ok' : 'is-fail');
+                icon.className = healthy
+                  ? '${SettingsHtml.Css.HEALTH_ICON_OK}'
+                  : '${SettingsHtml.Css.HEALTH_ICON_FAIL}';
                 icon.innerHTML = healthy ? CHECK_SVG : CROSS_SVG;
               }
               button.title = healthy
@@ -926,7 +969,7 @@ internal const val SETTINGS_SCRIPT = """
           })
           .catch(function () {
             if (icon) {
-              icon.className = 'health-icon is-fail';
+              icon.className = '${SettingsHtml.Css.HEALTH_ICON_FAIL}';
               icon.innerHTML = CROSS_SVG;
             }
             button.title = 'Could not reach server';
@@ -943,15 +986,15 @@ internal const val SETTINGS_SCRIPT = """
   }
 
   function bindResetFailedButton() {
-    var button = document.querySelector('[data-reset-failed]');
+    var button = document.querySelector('[${SettingsHtml.Attr.DATA_RESET_FAILED}]');
     if (!button) return;
     button.addEventListener('click', function () {
-      var endpoint = button.dataset.resetFailed || '/settings/reset-failed';
-      var counts = document.getElementById('failed-counts');
-      var status = document.getElementById('reset-failed-status');
+      var endpoint = button.dataset.resetFailed || '$ROUTE_RESET_FAILED';
+      var counts = document.getElementById('${SettingsHtml.Id.FAILED_COUNTS}');
+      var status = document.getElementById('${SettingsHtml.Id.RESET_FAILED_STATUS}');
       button.disabled = true;
       if (status) {
-        status.className = 'test-result';
+        status.className = '${SettingsHtml.Css.TEST_RESULT}';
         status.textContent = 'Clearing...';
       }
       fetch(endpoint, { method: 'POST', cache: 'no-store' })
@@ -966,13 +1009,13 @@ internal const val SETTINGS_SCRIPT = """
               formatCount(data.unavailableCount || 0, 'unavailable title');
           }
           if (status) {
-            status.className = 'test-result ok';
+            status.className = '${SettingsHtml.Css.TEST_RESULT_OK}';
             status.textContent = 'Cleared.';
           }
         })
         .catch(function () {
           if (status) {
-            status.className = 'test-result fail';
+            status.className = '${SettingsHtml.Css.TEST_RESULT_FAIL}';
             status.textContent = 'Could not clear failed releases.';
           }
         })

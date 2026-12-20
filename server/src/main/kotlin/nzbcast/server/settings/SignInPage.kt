@@ -85,8 +85,6 @@ fun Route.signInRoutes(access: Access) {
 /** The query parameter carrying the page to return to after signing in. */
 const val THEN = "then"
 
-private const val USER_NAME = "username"
-
 private const val PASSWORD = "password"
 
 private const val TEN_YEARS_IN_SECONDS = 10 * 365 * 24 * 60 * 60
@@ -99,12 +97,12 @@ private fun HTML.signInPage(
     then: String,
     wrong: Boolean,
 ) {
-    lang = "en"
+    lang = SettingsHtml.Doc.LANG_EN
     head {
-        meta(charset = "utf-8")
+        meta(charset = SettingsHtml.Doc.CHARSET_UTF8)
         meta(
-            name = "viewport",
-            content = "width=device-width, initial-scale=1",
+            name = SettingsHtml.Doc.META_VIEWPORT,
+            content = SettingsHtml.Doc.VIEWPORT_CONTENT,
         )
         title("Sign in to NzbCast")
         style { unsafe { raw(SETTINGS_STYLE) } }
@@ -112,33 +110,34 @@ private fun HTML.signInPage(
     body {
         header {
             h1 { +"Sign in to NzbCast" }
-            p("muted") { +"Any user name works; only the password is checked." }
+            p(SettingsHtml.Css.MUTED) { +"Any user name works; only the password is checked." }
         }
         form(
-            action = "/signin",
+            action = ROUTE_SIGNIN,
             method = FormMethod.post,
         ) {
             hiddenInput(name = THEN) { value = then }
-            div("sections") {
+            div(SettingsHtml.Css.SECTIONS) {
                 section {
-                    if (wrong) p("status failed") { +"Wrong password." }
-                    div("fields") {
+                    if (wrong) p(SettingsHtml.Css.STATUS_FAILED) { +"Wrong password." }
+                    div(SettingsHtml.Css.FIELDS) {
                         label {
-                            htmlFor = USER_NAME
-                            span("label") { +"User name" }
-                            textInput(name = USER_NAME) {
-                                id = USER_NAME
-                                value = "nzbcast"
-                                attributes["autocomplete"] = "username"
+                            htmlFor = SettingsHtml.Doc.FIELD_USERNAME
+                            span(SettingsHtml.Css.LABEL) { +"User name" }
+                            textInput(name = SettingsHtml.Doc.FIELD_USERNAME) {
+                                id = SettingsHtml.Doc.FIELD_USERNAME
+                                value = SettingsHtml.Doc.DEFAULT_USERNAME
+                                attributes[SettingsHtml.Attr.AUTOCOMPLETE] = SettingsHtml.Attr.AUTOCOMPLETE_USERNAME
                             }
                         }
                         label {
                             htmlFor = PASSWORD
-                            span("label") { +"Password" }
+                            span(SettingsHtml.Css.LABEL) { +"Password" }
                             passwordInput(name = PASSWORD) {
                                 id = PASSWORD
-                                attributes["autocomplete"] = "current-password"
-                                attributes["autofocus"] = "autofocus"
+                                attributes[SettingsHtml.Attr.AUTOCOMPLETE] =
+                                    SettingsHtml.Attr.AUTOCOMPLETE_CURRENT_PASSWORD
+                                attributes[SettingsHtml.Attr.AUTOFOCUS] = SettingsHtml.Attr.AUTOFOCUS
                                 required = true
                             }
                         }

@@ -18,7 +18,7 @@ import nzbcast.server.settings.ROUTE_LOGS
 
 internal const val ROUTE_LOGS_DOWNLOAD = "/logs.txt"
 internal const val QUERY_AFTER = "after"
-private const val LOGS_FILENAME = "nzbcast-logs.txt"
+internal const val LOGS_FILENAME = "nzbcast-logs.txt"
 
 /**
  * GET /logs: renders an HTML log viewer for browsers, or returns JSON lines (including `?after=<seq>` for polling).

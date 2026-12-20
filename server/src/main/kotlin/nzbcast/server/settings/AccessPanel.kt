@@ -29,16 +29,16 @@ internal fun FlowContent.accessPanel(
         "Unconfigured (missing: ${missing.joinToString(", ")})"
     }
 
-    div("tab-panel") {
-        id = "panel-${SettingsSection.ACCESS.id}"
-        attributes["role"] = "tabpanel"
-        attributes["data-tab-panel"] = SettingsSection.ACCESS.id
-        if (!active) attributes["hidden"] = ""
+    div(SettingsHtml.Css.TAB_PANEL) {
+        id = SettingsHtml.Id.panel(SettingsSection.ACCESS)
+        attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.TABPANEL
+        attributes[SettingsHtml.Attr.DATA_TAB_PANEL] = SettingsSection.ACCESS.id
+        if (!active) attributes[SettingsHtml.Attr.HIDDEN] = ""
 
         section {
             h2 { +"Access & Network" }
-            p("muted") { +"Asked for by this page, the logs, and apps signing in with any user name." }
-            div("fields") {
+            p(SettingsHtml.Css.MUTED) { +"Asked for by this page, the logs, and apps signing in with any user name." }
+            div(SettingsHtml.Css.FIELDS) {
                 secretField(
                     name = KEY_NZBCAST_PASSWORD,
                     label = "New password",
@@ -47,17 +47,17 @@ internal fun FlowContent.accessPanel(
                     hint = "Blank keeps the current one. Forgot it? Delete NZBCAST_PASSWORD from server.env " +
                         "and restart.",
                     columns = 3,
-                    autocomplete = "new-password",
+                    autocomplete = SettingsHtml.Attr.AUTOCOMPLETE_NEW_PASSWORD,
                     errors = validation?.errorsForField(KEY_NZBCAST_PASSWORD).orEmpty(),
                 )
-                div("field-group span3") {
+                div("${SettingsHtml.Css.FIELD_GROUP} ${SettingsHtml.Css.span(3)}") {
                     label {
                         htmlFor = KEY_NZBCAST_PASSWORD_CONFIRM
-                        span("label") { +"Confirm new password" }
+                        span(SettingsHtml.Css.LABEL) { +"Confirm new password" }
                     }
                     passwordInput(name = KEY_NZBCAST_PASSWORD_CONFIRM) {
                         id = KEY_NZBCAST_PASSWORD_CONFIRM
-                        attributes["autocomplete"] = "new-password"
+                        attributes[SettingsHtml.Attr.AUTOCOMPLETE] = SettingsHtml.Attr.AUTOCOMPLETE_NEW_PASSWORD
                         placeholder = "Repeat new password"
                     }
                     fieldErrorSpan(
@@ -76,37 +76,37 @@ internal fun FlowContent.accessPanel(
                     errors = validation?.errorsForField(KEY_NZBCAST_HOSTNAMES).orEmpty(),
                 )
             }
-            div("info-box") {
+            div(SettingsHtml.Css.INFO_BOX) {
                 span { +"Server status: $healthSummary" }
             }
         }
 
         section {
             h2 { +"Maintenance" }
-            p("muted") {
+            p(SettingsHtml.Css.MUTED) {
                 +"Dead releases and unavailable titles expire automatically after 14 days. Clear them now to retry "
-                +"reposted releases immediately."
+                +"newer posts immediately."
             }
-            div("info-box") {
+            div(SettingsHtml.Css.INFO_BOX) {
                 span {
-                    id = "failed-counts"
+                    id = SettingsHtml.Id.FAILED_COUNTS
                     +"${formatCount(failedReleaseCount, "failed release")}, "
                     +formatCount(unavailableTitleCount, "unavailable title")
                 }
             }
-            div("test-action") {
+            div(SettingsHtml.Css.TEST_ACTION) {
                 button(
-                    classes = "button-secondary",
+                    classes = SettingsHtml.Css.BUTTON_SECONDARY,
                     type = ButtonType.button,
                 ) {
-                    id = "reset-failed"
-                    attributes["data-reset-failed"] = ROUTE_RESET_FAILED
+                    id = SettingsHtml.Id.RESET_FAILED
+                    attributes[SettingsHtml.Attr.DATA_RESET_FAILED] = ROUTE_RESET_FAILED
                     +"Clear failed & unavailable"
                 }
-                span("test-result") {
-                    id = "reset-failed-status"
-                    attributes["role"] = "status"
-                    attributes["aria-live"] = "polite"
+                span(SettingsHtml.Css.TEST_RESULT) {
+                    id = SettingsHtml.Id.RESET_FAILED_STATUS
+                    attributes[SettingsHtml.Attr.ROLE] = SettingsHtml.Role.STATUS
+                    attributes[SettingsHtml.Attr.ARIA_LIVE] = SettingsHtml.Attr.ARIA_LIVE_POLITE
                 }
             }
         }
