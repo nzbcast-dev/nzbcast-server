@@ -240,4 +240,44 @@ class LibraryStoresTest {
             actual = SeriesReleaseGroupStore(LibraryDatabase.open(file)).groupFor(tmdbId = 7),
         )
     }
+
+    @Test
+    fun `failed releases and unavailable marks expire after TTL and can be cleared`() = runTest {
+        var now = 1_000_000L
+        val file = createTempDirectory().resolve("library.db")
+        val db = LibraryDatabase.open(file)
+        val failed = FailedReleaseStore(
+            database = db,
+            maxAgeMillis = 10_000L,
+            clock = { now },
+        )
+        val unavailable = UnavailableStore(
+            database = db,
+            maxAgeMillis = 10_000L,
+            clock = { now },
+        )
+
+        failed.markFailed("dead-1")
+        unavailable.mark(PlayTarget.Movie(tmdbId = 99))
+        assertEquals(1L, failed.count())
+        assertEquals(1L, unavailable.count())
+
+        // Past TTL: expired automatically without clearing.
+        now += 10_001L
+        assertEquals(0L, failed.count())
+        assertEquals(emptySet(), failed.all())
+        assertEquals(0L, unavailable.count())
+        assertFalse(unavailable.isMovieUnavailable(99))
+
+        // Fresh entries are cleared immediately by clearAll().
+        failed.markFailed("dead-2")
+        unavailable.mark(PlayTarget.Movie(tmdbId = 100))
+        assertEquals(1L, failed.count())
+        assertEquals(1L, unavailable.count())
+
+        failed.clearAll()
+        unavailable.clearAll()
+        assertEquals(0L, failed.count())
+        assertEquals(0L, unavailable.count())
+    }
 }

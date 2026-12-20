@@ -54,12 +54,15 @@ import kotlinx.html.title
 import kotlinx.html.unsafe
 import kotlinx.html.visit
 import nzbcast.server.Settings
+import nzbcast.server.library.FailedReleaseStore
+import nzbcast.server.library.UnavailableStore
 import nzbcast.server.sources.MaxQuality
 import nzbcast.server.isSameOrigin
 import nzbcast.server.parseEnabled
 import nzbcast.server.parseTls
 import nzbcast.server.sources.NewznabClient
 import nzbcast.shared.IndexerStatus
+import org.koin.ktor.ext.getKoin
 import org.koin.ktor.ext.inject
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
@@ -69,6 +72,7 @@ private const val SECRET_SET_PLACEHOLDER = "Set. Leave blank to keep it."
 private const val SECRET_UNSET_PLACEHOLDER = "Not set"
 private const val ROUTE_SETTINGS = "/settings"
 private const val ROUTE_SETTINGS_SAVED = "/settings?saved=1"
+private const val ROUTE_RESET_FAILED = "/settings/reset-failed"
 private const val ROUTE_LOGS = "/logs"
 private const val ROUTE_HEALTH = "/health"
 private const val QUERY_SAVED = "saved"
@@ -91,10 +95,16 @@ fun Route.settingsRoutes(
     // Resolved on first request, so the server starts (and /health answers) before it is configured.
     val http by inject<HttpClient>()
 
+    suspend fun failedReleaseCount(): Long = getKoin().getOrNull<FailedReleaseStore>()?.count() ?: 0L
+
+    suspend fun unavailableTitleCount(): Long = getKoin().getOrNull<UnavailableStore>()?.count() ?: 0L
+
     get(ROUTE_SETTINGS) {
         val savedValues = readEnvironment(settings.environmentFile)
         val savedBanner = call.request.queryParameters[QUERY_SAVED] == FLAG_TRUE
         val status = if (savedBanner) null else http.indexerStatus(savedValues)
+        val failedCount = failedReleaseCount()
+        val unavailableCount = unavailableTitleCount()
         call.respondHtml {
             settingsPage(
                 savedValues = savedValues,
@@ -106,8 +116,27 @@ fun Route.settingsRoutes(
                 indexerStatus = status,
                 missing = settings.missing,
                 hasPassword = !settings.password.isNullOrBlank(),
+                failedReleaseCount = failedCount,
+                unavailableTitleCount = unavailableCount,
             )
         }
+    }
+
+    post(ROUTE_RESET_FAILED) {
+        if (!call.isSameOrigin()) {
+            return@post call.respond(
+                status = HttpStatusCode.Forbidden,
+                message = "Cross-site request refused",
+            )
+        }
+        getKoin().getOrNull<FailedReleaseStore>()?.clearAll()
+        getKoin().getOrNull<UnavailableStore>()?.clearAll()
+        call.respond(
+            ResetFailedResult(
+                failedCount = failedReleaseCount(),
+                unavailableCount = unavailableTitleCount(),
+            ),
+        )
     }
 
     post(ROUTE_SETTINGS) {
@@ -124,6 +153,8 @@ fun Route.settingsRoutes(
             saved = savedValues,
         )
         if (!validation.isValid) {
+            val failedCount = failedReleaseCount()
+            val unavailableCount = unavailableTitleCount()
             return@post call.respondHtml(HttpStatusCode.BadRequest) {
                 settingsPage(
                     savedValues = savedValues,
@@ -135,6 +166,8 @@ fun Route.settingsRoutes(
                     indexerStatus = null,
                     missing = settings.missing,
                     hasPassword = !settings.password.isNullOrBlank(),
+                    failedReleaseCount = failedCount,
+                    unavailableTitleCount = unavailableCount,
                 )
             }
         }
@@ -210,6 +243,8 @@ private fun HTML.settingsPage(
     indexerStatus: IndexerStatus?,
     missing: List<String>,
     hasPassword: Boolean,
+    failedReleaseCount: Long = 0L,
+    unavailableTitleCount: Long = 0L,
 ) {
     fun scalar(key: String): String =
         submittedForm?.get(key) ?: savedValues[key].orEmpty()
@@ -323,6 +358,8 @@ private fun HTML.settingsPage(
                     validation = validation,
                     missing = missing,
                     hasPassword = hasPassword,
+                    failedReleaseCount = failedReleaseCount,
+                    unavailableTitleCount = unavailableTitleCount,
                     active = activeSection == SettingsSection.ACCESS,
                 )
             }
@@ -925,6 +962,8 @@ private fun FlowContent.accessPanel(
     validation: SettingsValidationResult?,
     missing: List<String>,
     hasPassword: Boolean,
+    failedReleaseCount: Long,
+    unavailableTitleCount: Long,
     active: Boolean,
 ) {
     val passwordSet = hasPassword || !savedValues[KEY_NZBCAST_PASSWORD].isNullOrBlank()
@@ -985,8 +1024,43 @@ private fun FlowContent.accessPanel(
                 span { +"Server status: $healthSummary" }
             }
         }
+
+        section {
+            h2 { +"Maintenance" }
+            p("muted") {
+                +"Dead releases and unavailable titles expire automatically after 14 days. Clear them now to retry "
+                +"reposted releases immediately."
+            }
+            div("info-box") {
+                span {
+                    id = "failed-counts"
+                    +"${formatCount(failedReleaseCount, "failed release")}, "
+                    +formatCount(unavailableTitleCount, "unavailable title")
+                }
+            }
+            div("test-action") {
+                button(
+                    classes = "button-secondary",
+                    type = ButtonType.button,
+                ) {
+                    id = "reset-failed"
+                    attributes["data-reset-failed"] = ROUTE_RESET_FAILED
+                    +"Clear failed & unavailable"
+                }
+                span("test-result") {
+                    id = "reset-failed-status"
+                    attributes["role"] = "status"
+                    attributes["aria-live"] = "polite"
+                }
+            }
+        }
     }
 }
+
+private fun formatCount(
+    count: Long,
+    singular: String,
+): String = if (count == 1L) "1 $singular" else "$count ${singular}s"
 
 private fun FlowContent.cardHeader(
     displayPosition: Int,

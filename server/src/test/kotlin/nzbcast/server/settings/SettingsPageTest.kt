@@ -8,6 +8,7 @@ import io.ktor.client.request.basicAuth
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -17,7 +18,11 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import nzbcast.server.Access
 import nzbcast.server.Settings
+import nzbcast.server.library.FailedReleaseStore
+import nzbcast.server.library.LibraryDatabase
+import nzbcast.server.library.UnavailableStore
 import nzbcast.server.module
+import nzbcast.shared.PlayTarget
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
@@ -207,6 +212,7 @@ class SettingsPageTest {
                 "data-health-check=\"/health\"",
                 "NZBCAST_MAX_QUALITY",
                 "NZBCAST_PREWARM_NEXT_EPISODE",
+                "data-reset-failed=\"/settings/reset-failed\"",
             ).forEach { expected ->
                 assertTrue(
                     actual = expected in page,
@@ -580,9 +586,83 @@ class SettingsPageTest {
         }
     }
 
+    @Test
+    fun `POST settings reset-failed requires auth and same-origin and clears failure stores`() {
+        val database = LibraryDatabase.open(createTempDirectory().resolve("library.db"))
+        val failed = FailedReleaseStore(database)
+        val unavailable = UnavailableStore(database)
+
+        testSettingsApplication(
+            environmentContent = "NZBCAST_PASSWORD=hunter2\n",
+            failedReleases = failed,
+            unavailable = unavailable,
+        ) { _ ->
+            failed.markFailed("dead-guid")
+            unavailable.mark(PlayTarget.Movie(tmdbId = 12))
+
+            val initialPage = client.get("/settings") {
+                basicAuth(
+                    username = "me",
+                    password = "hunter2",
+                )
+            }.bodyAsText()
+            assertTrue("1 failed release, 1 unavailable title" in initialPage)
+
+            val unauthenticated = client.post("/settings/reset-failed") {
+                header(
+                    key = HttpHeaders.Host,
+                    value = "localhost",
+                )
+                header(
+                    key = HttpHeaders.Origin,
+                    value = "http://localhost",
+                )
+            }
+            assertEquals(HttpStatusCode.Unauthorized, unauthenticated.status)
+
+            val crossOrigin = client.post("/settings/reset-failed") {
+                basicAuth(
+                    username = "me",
+                    password = "hunter2",
+                )
+                header(
+                    key = HttpHeaders.Host,
+                    value = "localhost",
+                )
+                header(
+                    key = HttpHeaders.Origin,
+                    value = "http://attacker.example",
+                )
+            }
+            assertEquals(HttpStatusCode.Forbidden, crossOrigin.status)
+            assertEquals(1L, failed.count())
+            assertEquals(1L, unavailable.count())
+
+            val cleared = client.post("/settings/reset-failed") {
+                basicAuth(
+                    username = "me",
+                    password = "hunter2",
+                )
+                header(
+                    key = HttpHeaders.Host,
+                    value = "localhost",
+                )
+                header(
+                    key = HttpHeaders.Origin,
+                    value = "http://localhost",
+                )
+            }
+            assertEquals(HttpStatusCode.OK, cleared.status)
+            assertEquals(0L, failed.count())
+            assertEquals(0L, unavailable.count())
+        }
+    }
+
     private fun testSettingsApplication(
         environmentContent: String,
         httpClient: HttpClient = HttpClient(MockEngine { respondError(HttpStatusCode.NotFound) }),
+        failedReleases: FailedReleaseStore? = null,
+        unavailable: UnavailableStore? = null,
         restart: () -> Unit = {},
         block: suspend ApplicationTestBuilder.(environmentFile: Path) -> Unit,
     ) = testApplication {
@@ -600,6 +680,8 @@ class SettingsPageTest {
             module(
                 dependencies = org.koin.dsl.module {
                     single { httpClient }
+                    if (failedReleases != null) single { failedReleases }
+                    if (unavailable != null) single { unavailable }
                 },
                 settings = settings,
                 access = Access(

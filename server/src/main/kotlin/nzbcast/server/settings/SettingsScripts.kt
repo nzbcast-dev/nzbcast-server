@@ -938,7 +938,52 @@ internal const val SETTINGS_SCRIPT = """
     });
   }
 
+  function formatCount(count, singular) {
+    return count === 1 ? ('1 ' + singular) : (count + ' ' + singular + 's');
+  }
+
+  function bindResetFailedButton() {
+    var button = document.querySelector('[data-reset-failed]');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var endpoint = button.dataset.resetFailed || '/settings/reset-failed';
+      var counts = document.getElementById('failed-counts');
+      var status = document.getElementById('reset-failed-status');
+      button.disabled = true;
+      if (status) {
+        status.className = 'test-result';
+        status.textContent = 'Clearing...';
+      }
+      fetch(endpoint, { method: 'POST', cache: 'no-store' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          if (counts) {
+            counts.textContent =
+              formatCount(data.failedCount || 0, 'failed release') + ', ' +
+              formatCount(data.unavailableCount || 0, 'unavailable title');
+          }
+          if (status) {
+            status.className = 'test-result ok';
+            status.textContent = 'Cleared.';
+          }
+        })
+        .catch(function () {
+          if (status) {
+            status.className = 'test-result error';
+            status.textContent = 'Could not clear failed releases.';
+          }
+        })
+        .finally(function () {
+          button.disabled = false;
+        });
+    });
+  }
+
   bindHealthButtons();
+  bindResetFailedButton();
 
   form.addEventListener('submit', function (event) {
     if (!validateForm()) {
