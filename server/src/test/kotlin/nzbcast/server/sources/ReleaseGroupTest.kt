@@ -23,6 +23,14 @@ class ReleaseGroupTest {
             expected = "ember",
             actual = parseReleaseGroup("[HEVC] [EMBER] Show - 01 [1080p]"),
         )
+        assertEquals(
+            expected = "subsplease",
+            actual = parseReleaseGroup("[1080p x265][SubsPlease] Show - 01"),
+        )
+        assertEquals(
+            expected = "anime time",
+            actual = parseReleaseGroup("[Anime Time] Show - 01 [1080p]"),
+        )
     }
 
     @Test
@@ -59,6 +67,15 @@ class ReleaseGroupTest {
         assertNull(parseReleaseGroup("a1b2c3d4e5f6a7b8c9d0"))
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-a1b2c3d4e5f6"))
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-Obfuscated"))
+        assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-DL.DDP5.1.H264-DV"))
+        assertNull(parseReleaseGroup("Show.S01E01.1080p.BluRay.DTS-MA"))
+        assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-DL.DD5.1-DD"))
+        assertNull(parseReleaseGroup("[Dual Audio] Show - 01 (1080p)"))
+        assertNull(parseReleaseGroup("[ENG SUB] Show - 01 (1080p)"))
+        assertNull(parseReleaseGroup("[1080p x265] Show - 01"))
+        assertNull(parseReleaseGroup("[HEVC 10bit] Show - 01"))
+        assertNull(parseReleaseGroup("[WEB DL] Show.S01E01"))
+        assertNull(parseReleaseGroup("[Blu Ray] Show.S01E01"))
         assertNull(parseReleaseGroup(""))
     }
 }
