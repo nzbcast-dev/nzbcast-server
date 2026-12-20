@@ -27,6 +27,7 @@ class SourceService(
     private val language: Language?,
     private val failedReleases: FailedReleaseStore,
     private val seriesReleaseGroups: SeriesReleaseGroupStore,
+    private val maxQuality: MaxQuality = MaxQuality.DEFAULT,
 ) {
     // Filled by each listing, which every play and the source picker start with, so it need not survive a restart.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
@@ -58,6 +59,7 @@ class SourceService(
                 // Untagged releases carry the original audio.
                 untaggedFits = language == null || language.code == original,
                 preferredReleaseGroup = preferredGroup,
+                maxQuality = maxQuality,
             ),
         )
     }
@@ -294,19 +296,11 @@ internal fun releaseTags(title: String): String {
     return tags.replace(SUBTITLE_LANGUAGES, " ")
 }
 
-/** 1080p first: it streams reliably. Then 4K, then 720p, then unknown. */
-private fun resolutionRank(resolution: Int?) = when (resolution) {
-    1080 -> 0
-    2160 -> 1
-    720 -> 2
-    else -> 3
-}
-
 /**
  * Drops releases dubbed into a language other than [language] (null: one release names never mark, so any dub) and
  * orders the rest best first: not previously failed, matching [preferredReleaseGroup] when set, in [language] only,
- * untagged too when [untaggedFits], then multi-language, then other untagged; preferred resolution; then newest, since
- * older posts are likelier to have lost articles to takedowns.
+ * untagged too when [untaggedFits], then multi-language, then other untagged; resolution by [maxQuality]; then newest,
+ * since older posts are likelier to have lost articles to takedowns.
  */
 internal fun rankSources(
     items: List<NewznabItem>,
@@ -315,6 +309,7 @@ internal fun rankSources(
     language: Language?,
     untaggedFits: Boolean,
     preferredReleaseGroup: String? = null,
+    maxQuality: MaxQuality = MaxQuality.DEFAULT,
 ): List<Source> {
     val preferred = preferredReleaseGroup?.trim()?.lowercase()?.ifEmpty { null }
     return items
@@ -346,7 +341,7 @@ internal fun rankSources(
                         untaggedFits = untaggedFits,
                     )
                 }
-                .thenBy { resolutionRank(it.resolution) }
+                .thenBy { maxQuality.rank(it.resolution) }
                 .thenBy { it.ageDays ?: Int.MAX_VALUE },
         )
 }

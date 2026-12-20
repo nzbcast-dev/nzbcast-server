@@ -36,6 +36,7 @@ fun fakeSourceService(
     indexerApiKey: String = "key",
     failedReleases: FailedReleaseStore = FailedReleaseStore(testDatabase()),
     seriesReleaseGroups: SeriesReleaseGroupStore = SeriesReleaseGroupStore(testDatabase()),
+    maxQuality: MaxQuality = MaxQuality.DEFAULT,
     answer: (Url) -> String?,
 ) = SourceService(
     tmdb = TmdbClient(
@@ -54,6 +55,7 @@ fun fakeSourceService(
     language = language,
     failedReleases = failedReleases,
     seriesReleaseGroups = seriesReleaseGroups,
+    maxQuality = maxQuality,
 )
 
 /** An indexer's search answer listing releases named [titles], each with its title as guid. */

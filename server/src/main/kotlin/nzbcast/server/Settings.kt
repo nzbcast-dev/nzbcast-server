@@ -10,6 +10,7 @@ import nzbcast.server.settings.DEFAULT_USENET_PORT
 import nzbcast.server.settings.INDEXER_PREFIX
 import nzbcast.server.settings.KEY_NZBCAST_HOSTNAMES
 import nzbcast.server.settings.KEY_NZBCAST_LANGUAGE
+import nzbcast.server.settings.KEY_NZBCAST_MAX_QUALITY
 import nzbcast.server.settings.KEY_NZBCAST_PASSWORD
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLES
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLE_LANGUAGE
@@ -41,6 +42,7 @@ import nzbcast.server.settings.parseBooleanFlag
 import nzbcast.server.settings.readEnvironment
 import nzbcast.server.sources.Language
 import nzbcast.server.sources.LanguagePreferences
+import nzbcast.server.sources.MaxQuality
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -57,6 +59,7 @@ data class Settings(
      */
     val indexers: List<IndexerSettings>,
     val languages: LanguagePreferences,
+    val maxQuality: MaxQuality = MaxQuality.DEFAULT,
     val usenet: NntpServer,
     /**
      * Servers for articles [usenet] has lost, asked in order: block accounts on other backbones, or one provider's
@@ -144,6 +147,7 @@ data class Settings(
                     ),
                     subtitlesAlways = environment[KEY_NZBCAST_SUBTITLES]?.trim() == ALWAYS_SUBTITLE_MODE,
                 ),
+                maxQuality = MaxQuality.fromSetting(environment[KEY_NZBCAST_MAX_QUALITY]),
                 usenet = NntpServer(
                     host = required(KEY_USENET_HOST).trim(),
                     port = usenetPort,

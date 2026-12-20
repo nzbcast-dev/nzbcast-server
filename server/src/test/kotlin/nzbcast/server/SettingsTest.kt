@@ -1,5 +1,6 @@
 package nzbcast.server
 
+import nzbcast.server.sources.MaxQuality
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
@@ -243,5 +244,23 @@ class SettingsTest {
             actual = settings.usenetBlocks[1].host,
         )
         assertFalse(settings.usenetBlocks[1].tls)
+    }
+
+    @Test
+    fun `max quality parses 2160p, 1080p, 720p and defaults to 1080p`() {
+        fun maxQuality(value: String?): MaxQuality = Settings.fromEnvironment(
+            buildMap {
+                put("HOME", "/nonexistent")
+                if (value != null) put("NZBCAST_MAX_QUALITY", value)
+            },
+        ).maxQuality
+
+        assertEquals(MaxQuality.HD_1080P, maxQuality(null))
+        assertEquals(MaxQuality.HD_1080P, maxQuality(""))
+        assertEquals(MaxQuality.HD_1080P, maxQuality("unknown"))
+        assertEquals(MaxQuality.UHD_4K, maxQuality("2160p"))
+        assertEquals(MaxQuality.UHD_4K, maxQuality("4k"))
+        assertEquals(MaxQuality.HD_1080P, maxQuality("1080p"))
+        assertEquals(MaxQuality.HD_720P, maxQuality("720p"))
     }
 }

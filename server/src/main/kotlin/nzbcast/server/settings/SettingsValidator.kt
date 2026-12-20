@@ -6,6 +6,7 @@ import nzbcast.server.indexerNumbers
 import nzbcast.server.parseEnabled
 import nzbcast.server.parseTls
 import nzbcast.server.sources.Language
+import nzbcast.server.sources.MaxQuality
 import java.net.URI
 
 /** Validates submitted settings forms and maps them cleanly onto server.env key/value pairs. */
@@ -487,6 +488,10 @@ internal object SettingsValidator {
             rawMode = form[KEY_NZBCAST_SUBTITLES],
             errors = errors,
         )
+        validateMaxQuality(
+            rawQuality = form[KEY_NZBCAST_MAX_QUALITY],
+            errors = errors,
+        )
     }
 
     private fun validateTmdbToken(
@@ -554,6 +559,28 @@ internal object SettingsValidator {
                 field = KEY_NZBCAST_SUBTITLES,
                 section = SettingsSection.CATALOG,
                 message = "Select a valid subtitle mode.",
+            )
+        }
+    }
+
+    private fun validateMaxQuality(
+        rawQuality: String?,
+        errors: MutableList<FieldError>,
+    ) {
+        if (rawQuality.hasLineBreak()) {
+            errors += FieldError(
+                field = KEY_NZBCAST_MAX_QUALITY,
+                section = SettingsSection.CATALOG,
+                message = "Max video quality must not contain line breaks.",
+            )
+            return
+        }
+        val trimmed = rawQuality?.trim()?.lowercase().orEmpty()
+        if (trimmed.isNotEmpty() && MaxQuality.entries.none { it.code == trimmed }) {
+            errors += FieldError(
+                field = KEY_NZBCAST_MAX_QUALITY,
+                section = SettingsSection.CATALOG,
+                message = "Select a valid max video quality.",
             )
         }
     }
@@ -1108,6 +1135,7 @@ private val PLAIN_SCALAR_KEYS = listOf(
     KEY_NZBCAST_LANGUAGE,
     KEY_NZBCAST_SUBTITLE_LANGUAGE,
     KEY_NZBCAST_SUBTITLES,
+    KEY_NZBCAST_MAX_QUALITY,
     KEY_USENET_HOST,
     KEY_USENET_PORT,
     KEY_USENET_USER,
@@ -1116,6 +1144,7 @@ private val PLAIN_SCALAR_KEYS = listOf(
 )
 
 private val OPTIONAL_REMOVABLE_KEYS = setOf(
+    KEY_NZBCAST_MAX_QUALITY,
     KEY_USENET_PORT,
     KEY_USENET_USER,
     KEY_USENET_CONNECTIONS,

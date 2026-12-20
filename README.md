@@ -81,6 +81,7 @@ NZBCAST_PASSWORD=...          # set on first run via /settings
 NZBCAST_LANGUAGE=en           # optional, audio language (omit for each title's original language)
 NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language (defaults to NZBCAST_LANGUAGE, or en)
 NZBCAST_SUBTITLES=always      # optional, show subtitles even when audio matches your language
+NZBCAST_MAX_QUALITY=1080p     # optional, max resolution to prefer: 2160p, 1080p (default), or 720p
 NZBCAST_HOSTNAMES=...         # optional, extra allowed Host headers (comma- or space-separated)
 ```
 

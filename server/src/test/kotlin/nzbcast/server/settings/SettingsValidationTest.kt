@@ -525,6 +525,31 @@ class SettingsValidationTest {
             )
         }
     }
+
+    @Test
+    fun `max video quality accepts 2160p, 1080p, 720p or blank and rejects unknown values`() {
+        for (valid in listOf("", "2160p", "1080p", "720p")) {
+            val result = validateSettingsForm(
+                form = validFullForm(overrides = mapOf("NZBCAST_MAX_QUALITY" to listOf(valid))),
+                saved = emptyMap(),
+            )
+            assertTrue(
+                actual = result.isValid,
+                message = "Expected '$valid' to pass: ${result.errors}",
+            )
+        }
+
+        val invalid = validateSettingsForm(
+            form = validFullForm(overrides = mapOf("NZBCAST_MAX_QUALITY" to listOf("480p"))),
+            saved = emptyMap(),
+        )
+        assertFalse(invalid.isValid)
+        assertEquals(
+            expected = SettingsSection.CATALOG,
+            actual = invalid.firstErrorSection,
+        )
+        assertTrue(invalid.errorsForField("NZBCAST_MAX_QUALITY").isNotEmpty())
+    }
 }
 
 private val CHECKED_CHECKBOX_VALUES = listOf(

@@ -54,6 +54,7 @@ import kotlinx.html.title
 import kotlinx.html.unsafe
 import kotlinx.html.visit
 import nzbcast.server.Settings
+import nzbcast.server.sources.MaxQuality
 import nzbcast.server.isSameOrigin
 import nzbcast.server.parseEnabled
 import nzbcast.server.parseTls
@@ -387,10 +388,10 @@ private fun FlowContent.catalogPanel(
         }
 
         section {
-            h2 { +"Audio & Subtitles" }
+            h2 { +"Playback" }
             p("muted") {
                 +"Audio preference also picks releases dubbed in that language. Subtitles show whenever the audio "
-                +"is in another language."
+                +"is in another language. Releases at or below max quality rank highest."
             }
             div("fields") {
                 selectField(
@@ -414,8 +415,16 @@ private fun FlowContent.catalogPanel(
                     label = "Show subtitles",
                     selectedValue = scalar(KEY_NZBCAST_SUBTITLES),
                     choices = SUBTITLE_MODE_CHOICES,
-                    columns = 6,
+                    columns = 3,
                     errors = validation?.errorsForField(KEY_NZBCAST_SUBTITLES).orEmpty(),
+                )
+                selectField(
+                    name = KEY_NZBCAST_MAX_QUALITY,
+                    label = "Max video quality",
+                    selectedValue = MaxQuality.fromSetting(scalar(KEY_NZBCAST_MAX_QUALITY)).code,
+                    choices = MAX_QUALITY_CHOICES,
+                    columns = 3,
+                    errors = validation?.errorsForField(KEY_NZBCAST_MAX_QUALITY).orEmpty(),
                 )
             }
         }

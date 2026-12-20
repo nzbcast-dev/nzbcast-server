@@ -196,6 +196,39 @@ class SourceParsingTest {
     }
 
     @Test
+    fun `max quality ranks resolutions at or below the cap highest first and higher resolutions last`() {
+        val items = listOf(
+            item(guid = "unknown", title = "Movie.2021.WEB-DL.x264"),
+            item(guid = "sd", title = "Movie.2021.480p.WEB-DL.x264"),
+            item(guid = "hd720", title = "Movie.2021.720p.WEB-DL.x264"),
+            item(guid = "hd1080", title = "Movie.2021.1080p.WEB-DL.x264"),
+            item(guid = "uhd", title = "Movie.2021.2160p.WEB-DL.x265"),
+        )
+
+        fun ranked(maxQuality: MaxQuality) = rankSources(
+            items = items,
+            failedIds = emptySet(),
+            now = now,
+            language = Language.ENGLISH,
+            untaggedFits = true,
+            maxQuality = maxQuality,
+        ).map { it.id }
+
+        assertEquals(
+            expected = listOf("uhd", "hd1080", "hd720", "sd", "unknown"),
+            actual = ranked(MaxQuality.UHD_4K),
+        )
+        assertEquals(
+            expected = listOf("hd1080", "hd720", "sd", "unknown", "uhd"),
+            actual = ranked(MaxQuality.HD_1080P),
+        )
+        assertEquals(
+            expected = listOf("hd720", "sd", "unknown", "hd1080", "uhd"),
+            actual = ranked(MaxQuality.HD_720P),
+        )
+    }
+
+    @Test
     fun `Newznab results parse`() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>

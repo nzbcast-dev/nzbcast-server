@@ -205,6 +205,7 @@ class SettingsPageTest {
                 "/settings/test/usenet",
                 "/logs",
                 "data-health-check=\"/health\"",
+                "NZBCAST_MAX_QUALITY",
             ).forEach { expected ->
                 assertTrue(
                     actual = expected in page,
@@ -368,6 +369,7 @@ class SettingsPageTest {
                         "NZBCAST_LANGUAGE" to "en",
                         "NZBCAST_SUBTITLE_LANGUAGE" to "",
                         "NZBCAST_SUBTITLES" to "",
+                        "NZBCAST_MAX_QUALITY" to "2160p",
                         // Move old slot 2 to slot 1 (keeping its key), replace slot 2 with a brand new indexer
                         "NEWZNAB_SOURCE_SLOT" to "2",
                         "NEWZNAB_NAME" to "PromotedTwo",
@@ -479,6 +481,10 @@ class SettingsPageTest {
             assertEquals(
                 expected = "box.local",
                 actual = persisted["NZBCAST_HOSTNAMES"],
+            )
+            assertEquals(
+                expected = "2160p",
+                actual = persisted["NZBCAST_MAX_QUALITY"],
             )
 
             val savedPage = client.get("/settings?saved=1") {

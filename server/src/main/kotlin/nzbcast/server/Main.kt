@@ -228,6 +228,7 @@ fun appModule(
             language = settings.languages.audio,
             failedReleases = get(),
             seriesReleaseGroups = get(),
+            maxQuality = settings.maxQuality,
         )
     }
     single {
