@@ -972,7 +972,7 @@ internal const val SETTINGS_SCRIPT = """
         })
         .catch(function () {
           if (status) {
-            status.className = 'test-result error';
+            status.className = 'test-result fail';
             status.textContent = 'Could not clear failed releases.';
           }
         })
