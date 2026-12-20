@@ -6,6 +6,8 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SettingsTest {
     @Test
@@ -21,8 +23,14 @@ class SettingsTest {
                 "USENET_HOST" to "environment.example.com",
             ),
         )
-        assertEquals("\"quoted\\back\"", settings.password)
-        assertEquals("environment.example.com", settings.usenet.host)
+        assertEquals(
+            expected = "\"quoted\\back\"",
+            actual = settings.password,
+        )
+        assertEquals(
+            expected = "environment.example.com",
+            actual = settings.usenet.host,
+        )
     }
 
     @Test
@@ -75,8 +83,14 @@ class SettingsTest {
             ),
             osName = "Windows 11",
         )
-        assertEquals(config.resolve("server.env"), settings.environmentFile)
-        assertEquals(data.resolve("library.db"), settings.libraryFile)
+        assertEquals(
+            expected = config.resolve("server.env"),
+            actual = settings.environmentFile,
+        )
+        assertEquals(
+            expected = data.resolve("library.db"),
+            actual = settings.libraryFile,
+        )
     }
 
     @Test
@@ -89,19 +103,145 @@ class SettingsTest {
             ),
             osName = "Windows 11",
         )
-        assertEquals(Path("/users/viewer/AppData/Roaming/nzbcast/server.env"), settings.environmentFile)
-        assertEquals(Path("/users/viewer/AppData/Local/nzbcast/library.db"), settings.libraryFile)
+        assertEquals(
+            expected = Path("/users/viewer/AppData/Roaming/nzbcast/server.env"),
+            actual = settings.environmentFile,
+        )
+        assertEquals(
+            expected = Path("/users/viewer/AppData/Local/nzbcast/library.db"),
+            actual = settings.libraryFile,
+        )
     }
 
     @Test
     fun `macOS and Linux default to XDG directories under HOME`() {
-        for (os in listOf("Mac OS X", "Linux")) {
+        val operatingSystems = listOf(
+            "Mac OS X",
+            "Linux",
+        )
+        for (os in operatingSystems) {
             val settings = Settings.fromEnvironment(
                 processEnvironment = mapOf("HOME" to "/users/viewer"),
                 osName = os,
             )
-            assertEquals(Path("/users/viewer/.config/nzbcast/server.env"), settings.environmentFile)
-            assertEquals(Path("/users/viewer/.local/share/nzbcast/library.db"), settings.libraryFile)
+            assertEquals(
+                expected = Path("/users/viewer/.config/nzbcast/server.env"),
+                actual = settings.environmentFile,
+            )
+            assertEquals(
+                expected = Path("/users/viewer/.local/share/nzbcast/library.db"),
+                actual = settings.libraryFile,
+            )
         }
+    }
+
+    @Test
+    fun `indexer name, enabled flag, and clamped timeout are read from environment`() {
+        val settings = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "NEWZNAB_URL" to "https://first/api",
+                "NEWZNAB_API_KEY" to "key1",
+                "NEWZNAB_NAME" to "  Geek  ",
+                "NEWZNAB_TIMEOUT" to "30",
+                "NEWZNAB_2_URL" to "https://disabled/api",
+                "NEWZNAB_2_API_KEY" to "key2",
+                "NEWZNAB_2_ENABLED" to "false",
+                "NEWZNAB_3_URL" to "https://clamped-low/api",
+                "NEWZNAB_3_API_KEY" to "key3",
+                "NEWZNAB_3_TIMEOUT" to "1",
+                "NEWZNAB_4_URL" to "https://clamped-high/api",
+                "NEWZNAB_4_API_KEY" to "key4",
+                "NEWZNAB_4_TIMEOUT" to "999",
+            ),
+        )
+
+        assertEquals(
+            expected = listOf(
+                IndexerSettings(
+                    url = "https://first/api",
+                    apiKey = "key1",
+                    name = "Geek",
+                    enabled = true,
+                    timeoutSeconds = 30,
+                ),
+                IndexerSettings(
+                    url = "https://clamped-low/api",
+                    apiKey = "key3",
+                    name = null,
+                    enabled = true,
+                    timeoutSeconds = 3,
+                ),
+                IndexerSettings(
+                    url = "https://clamped-high/api",
+                    apiKey = "key4",
+                    name = null,
+                    enabled = true,
+                    timeoutSeconds = 120,
+                ),
+            ),
+            actual = settings.indexers,
+        )
+    }
+
+    @Test
+    fun `disabling the primary indexer still reports missing when its URL or key is blank`() {
+        val settings = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "TMDB_READ_TOKEN" to "token",
+                "USENET_HOST" to "news.example.com",
+                "NEWZNAB_ENABLED" to "false",
+                "NEWZNAB_2_URL" to "https://backup/api",
+                "NEWZNAB_2_API_KEY" to "key2",
+            ),
+        )
+
+        assertTrue("NEWZNAB_URL" in settings.missing)
+        assertTrue("NEWZNAB_API_KEY" in settings.missing)
+        assertEquals(
+            expected = listOf(
+                IndexerSettings(
+                    url = "https://backup/api",
+                    apiKey = "key2",
+                ),
+            ),
+            actual = settings.indexers,
+        )
+    }
+
+    @Test
+    fun `usenet TLS defaults from port and can be overridden, and disabled blocks are excluded`() {
+        val settings = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "USENET_HOST" to "news.example.com",
+                "USENET_PORT" to "563",
+                "USENET_TLS" to "false",
+                "USENET_BLOCK_1_HOST" to "block1.example.com",
+                "USENET_BLOCK_1_PORT" to "119",
+                "USENET_BLOCK_1_TLS" to "true",
+                "USENET_BLOCK_2_HOST" to "block2.example.com",
+                "USENET_BLOCK_2_ENABLED" to "false",
+                "USENET_BLOCK_3_HOST" to "block3.example.com",
+                "USENET_BLOCK_3_PORT" to "119",
+            ),
+        )
+
+        assertFalse(settings.usenet.tls)
+        assertEquals(
+            expected = 2,
+            actual = settings.usenetBlocks.size,
+        )
+        assertEquals(
+            expected = "block1.example.com",
+            actual = settings.usenetBlocks[0].host,
+        )
+        assertTrue(settings.usenetBlocks[0].tls)
+        assertEquals(
+            expected = "block3.example.com",
+            actual = settings.usenetBlocks[1].host,
+        )
+        assertFalse(settings.usenetBlocks[1].tls)
     }
 }

@@ -4,15 +4,29 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import nzbcast.server.logs.redactedMessage
 import java.io.Closeable
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Fetched with a title's detail in the same call: the IMDb id for ratings, and titles for "More like this". */
 private const val DETAIL_EXTRAS = "external_ids,recommendations,images"
@@ -23,7 +37,12 @@ class TmdbClient(private val http: HttpClient) : Closeable {
     suspend fun trendingShows(): TmdbPage = http.get("trending/tv/week").body()
 
 
-    suspend fun search(query: String): TmdbPage = http.get("search/multi") { parameter("query", query) }.body()
+    suspend fun search(query: String): TmdbPage = http.get("search/multi") {
+        parameter(
+            key = PARAM_QUERY,
+            value = query,
+        )
+    }.body()
 
     suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { detailExtras() }.body()
 
@@ -43,6 +62,50 @@ class TmdbClient(private val http: HttpClient) : Closeable {
     }
 
     companion object {
+        private const val AUTH_URL = "https://api.themoviedb.org/3/authentication"
+        private const val BASE_URL = "https://api.themoviedb.org/3/"
+        private const val BEARER_PREFIX = "Bearer "
+        private const val PARAM_QUERY = "query"
+        val VERIFY_TIMEOUT: Duration = 10.seconds
+
+        suspend fun verify(
+            http: HttpClient,
+            readToken: String,
+            timeout: Duration = VERIFY_TIMEOUT,
+        ): ConnectionCheck = try {
+            val (status, body) = withContext(http.engine.dispatcher) {
+                withTimeout(timeout) {
+                    try {
+                        val response = http.get(AUTH_URL) {
+                            header(
+                                key = HttpHeaders.Authorization,
+                                value = "$BEARER_PREFIX$readToken",
+                            )
+                        }
+                        response.status to response.bodyAsTextSafe()
+                    } catch (exception: ResponseException) {
+                        exception.response.status to exception.response.bodyAsTextSafe()
+                    }
+                }
+            }
+            when {
+                status.isSuccess() -> ConnectionCheckOk(message = "TMDB token verified.")
+                status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden ->
+                    ConnectionCheckFailed(message = "TMDB rejected the token (HTTP ${status.value}).")
+                else -> ConnectionCheckFailed(
+                    message = "TMDB returned HTTP ${status.value}.",
+                    detail = body.takeIf { it.isNotBlank() },
+                )
+            }
+        } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            ConnectionCheckFailed(message = "Timed out reaching TMDB after ${timeout.inWholeSeconds}s.")
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            ConnectionCheckFailed(message = "TMDB unreachable: ${exception.redactedMessage()}")
+        }
+
         fun httpClient(
             readToken: String,
             engine: HttpClientEngine = CIO.create(),
@@ -50,7 +113,7 @@ class TmdbClient(private val http: HttpClient) : Closeable {
             expectSuccess = true
             install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
             defaultRequest {
-                url("https://api.themoviedb.org/3/")
+                url(BASE_URL)
                 bearerAuth(readToken)
             }
         }
@@ -59,8 +122,18 @@ class TmdbClient(private val http: HttpClient) : Closeable {
 
 internal const val ANIMATION_GENRE_ID = 16
 
+private const val PARAM_APPEND_TO_RESPONSE = "append_to_response"
+private const val PARAM_INCLUDE_IMAGE_LANGUAGE = "include_image_language"
+private const val INCLUDE_IMAGE_LANGUAGES = "en,null"
+
 private fun HttpRequestBuilder.detailExtras() {
-    parameter("append_to_response", DETAIL_EXTRAS)
+    parameter(
+        key = PARAM_APPEND_TO_RESPONSE,
+        value = DETAIL_EXTRAS,
+    )
     // Images come back only in these languages; null is a logo without words in any language.
-    parameter("include_image_language", "en,null")
+    parameter(
+        key = PARAM_INCLUDE_IMAGE_LANGUAGE,
+        value = INCLUDE_IMAGE_LANGUAGES,
+    )
 }

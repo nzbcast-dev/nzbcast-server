@@ -1,9 +1,46 @@
 package nzbcast.server
 
-import nzbcast.server.sources.LanguagePreferences
+import io.github.carterhudson.usenet.NntpServer
+import nzbcast.server.settings.ALWAYS_SUBTITLE_MODE
+import nzbcast.server.settings.BLOCK_PREFIX
+import nzbcast.server.settings.DEFAULT_BLOCK_CONNECTIONS
+import nzbcast.server.settings.DEFAULT_INDEXER_TIMEOUT_SECONDS
+import nzbcast.server.settings.DEFAULT_USENET_CONNECTIONS
+import nzbcast.server.settings.DEFAULT_USENET_PORT
+import nzbcast.server.settings.INDEXER_PREFIX
+import nzbcast.server.settings.KEY_NZBCAST_HOSTNAMES
+import nzbcast.server.settings.KEY_NZBCAST_LANGUAGE
+import nzbcast.server.settings.KEY_NZBCAST_PASSWORD
+import nzbcast.server.settings.KEY_NZBCAST_SUBTITLES
+import nzbcast.server.settings.KEY_NZBCAST_SUBTITLE_LANGUAGE
+import nzbcast.server.settings.KEY_OMDB_API_KEY
+import nzbcast.server.settings.KEY_TMDB_READ_TOKEN
+import nzbcast.server.settings.KEY_USENET_CONNECTIONS
+import nzbcast.server.settings.KEY_USENET_HOST
+import nzbcast.server.settings.KEY_USENET_PASS
+import nzbcast.server.settings.KEY_USENET_PORT
+import nzbcast.server.settings.KEY_USENET_TLS
+import nzbcast.server.settings.KEY_USENET_USER
+import nzbcast.server.settings.MAX_INDEXER_TIMEOUT_SECONDS
+import nzbcast.server.settings.MIN_INDEXER_TIMEOUT_SECONDS
+import nzbcast.server.settings.PLAIN_NNTP_PORT
+import nzbcast.server.settings.SUFFIX_API_KEY
+import nzbcast.server.settings.SUFFIX_CONNECTIONS
+import nzbcast.server.settings.SUFFIX_ENABLED
+import nzbcast.server.settings.SUFFIX_HOST
+import nzbcast.server.settings.SUFFIX_NAME
+import nzbcast.server.settings.SUFFIX_PASS
+import nzbcast.server.settings.SUFFIX_PORT
+import nzbcast.server.settings.SUFFIX_TIMEOUT
+import nzbcast.server.settings.SUFFIX_TLS
+import nzbcast.server.settings.SUFFIX_URL
+import nzbcast.server.settings.SUFFIX_USER
+import nzbcast.server.settings.blockKey
+import nzbcast.server.settings.indexerKey
+import nzbcast.server.settings.parseBooleanFlag
 import nzbcast.server.settings.readEnvironment
 import nzbcast.server.sources.Language
-import io.github.carterhudson.usenet.NntpServer
+import nzbcast.server.sources.LanguagePreferences
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -56,50 +93,114 @@ data class Settings(
             ).resolve("server.env")
             val environment = readEnvironment(environmentFile) + processEnvironment
             val missing = mutableListOf<String>()
-            fun required(name: String) = environment[name]?.takeIf { it.isNotBlank() } ?: "".also { missing += name }
+            fun required(name: String): String =
+                environment[name]?.takeIf { it.isNotBlank() } ?: "".also { missing += name }
+
+            val usenetPort = environment[KEY_USENET_PORT]?.trim()?.toIntOrNull() ?: DEFAULT_USENET_PORT
+            val primaryIndexer = indexerFromEnvironment(
+                slot = 1,
+                url = required(
+                    indexerKey(
+                        slot = 1,
+                        suffix = SUFFIX_URL,
+                    ),
+                ),
+                apiKey = required(
+                    indexerKey(
+                        slot = 1,
+                        suffix = SUFFIX_API_KEY,
+                    ),
+                ),
+                environment = environment,
+            )
+            val extraIndexers = indexerNumbers(environment).map { number ->
+                indexerFromEnvironment(
+                    slot = number,
+                    url = environment.getValue(
+                        indexerKey(
+                            slot = number,
+                            suffix = SUFFIX_URL,
+                        ),
+                    ),
+                    apiKey = environment[
+                        indexerKey(
+                            slot = number,
+                            suffix = SUFFIX_API_KEY,
+                        ),
+                    ].orEmpty(),
+                    environment = environment,
+                )
+            }
+            val audioLanguage = Language.audioSetting(environment[KEY_NZBCAST_LANGUAGE])
             return Settings(
-                tmdbReadToken = required("TMDB_READ_TOKEN"),
-                omdbApiKey = environment["OMDB_API_KEY"]?.takeIf { it.isNotBlank() },
-                indexers = listOf(
-                    IndexerSettings(
-                        url = required("NEWZNAB_URL").trim(),
-                        apiKey = required("NEWZNAB_API_KEY").trim(),
-                    ),
-                ) + indexerNumbers(environment).map { number ->
-                    IndexerSettings(
-                        url = environment.getValue("NEWZNAB_${number}_URL").trim(),
-                        apiKey = environment["NEWZNAB_${number}_API_KEY"].orEmpty().trim(),
-                    )
-                },
+                tmdbReadToken = required(KEY_TMDB_READ_TOKEN),
+                omdbApiKey = environment[KEY_OMDB_API_KEY]?.takeIf { it.isNotBlank() },
+                indexers = (listOf(primaryIndexer) + extraIndexers).filter { it.enabled },
                 languages = LanguagePreferences(
-                    audio = Language.audioSetting(environment["NZBCAST_LANGUAGE"]),
+                    audio = audioLanguage,
                     subtitles = Language.subtitleSetting(
-                        code = environment["NZBCAST_SUBTITLE_LANGUAGE"],
-                        audio = Language.audioSetting(environment["NZBCAST_LANGUAGE"]),
+                        code = environment[KEY_NZBCAST_SUBTITLE_LANGUAGE],
+                        audio = audioLanguage,
                     ),
-                    subtitlesAlways = environment["NZBCAST_SUBTITLES"]?.trim() == "always",
+                    subtitlesAlways = environment[KEY_NZBCAST_SUBTITLES]?.trim() == ALWAYS_SUBTITLE_MODE,
                 ),
                 usenet = NntpServer(
-                    host = required("USENET_HOST").trim(),
-                    port = environment["USENET_PORT"]?.trim()?.toIntOrNull() ?: 563,
-                    username = environment["USENET_USER"]?.takeIf { it.isNotBlank() },
-                    password = environment["USENET_PASS"]?.takeIf { it.isNotBlank() },
-                    connections = environment["USENET_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 20,
+                    host = required(KEY_USENET_HOST).trim(),
+                    port = usenetPort,
+                    tls = environment[KEY_USENET_TLS].parseTls(port = usenetPort),
+                    username = environment[KEY_USENET_USER]?.takeIf { it.isNotBlank() },
+                    password = environment[KEY_USENET_PASS]?.takeIf { it.isNotBlank() },
+                    connections = environment[KEY_USENET_CONNECTIONS]?.trim()?.toIntOrNull()
+                        ?: DEFAULT_USENET_CONNECTIONS,
                 ),
-                usenetBlocks = blockNumbers(environment).map { number ->
-                    val prefix = "USENET_BLOCK_$number"
+                usenetBlocks = blockNumbers(environment).mapNotNull { number ->
+                    val enabledKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_ENABLED,
+                    )
+                    if (!environment[enabledKey].parseEnabled()) return@mapNotNull null
+                    val portKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_PORT,
+                    )
+                    val hostKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_HOST,
+                    )
+                    val tlsKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_TLS,
+                    )
+                    val userKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_USER,
+                    )
+                    val passKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_PASS,
+                    )
+                    val connectionsKey = blockKey(
+                        slot = number,
+                        suffix = SUFFIX_CONNECTIONS,
+                    )
+                    val port = environment[portKey]?.trim()?.toIntOrNull() ?: DEFAULT_USENET_PORT
                     NntpServer(
-                        host = environment.getValue("${prefix}_HOST").trim(),
-                        port = environment["${prefix}_PORT"]?.trim()?.toIntOrNull() ?: 563,
-                        username = environment["${prefix}_USER"]?.takeIf { it.isNotBlank() },
-                        password = environment["${prefix}_PASS"]?.takeIf { it.isNotBlank() },
-                        connections = environment["${prefix}_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 10,
+                        host = environment.getValue(hostKey).trim(),
+                        port = port,
+                        tls = environment[tlsKey].parseTls(port = port),
+                        username = environment[userKey]?.takeIf { it.isNotBlank() },
+                        password = environment[passKey]?.takeIf { it.isNotBlank() },
+                        connections = environment[connectionsKey]?.trim()?.toIntOrNull()
+                            ?: DEFAULT_BLOCK_CONNECTIONS,
                     )
                 },
-                password = environment["NZBCAST_PASSWORD"]?.takeIf { it.isNotBlank() },
-                hostNames = environment["NZBCAST_HOSTNAMES"]
+                password = environment[KEY_NZBCAST_PASSWORD]?.takeIf { it.isNotBlank() },
+                hostNames = environment[KEY_NZBCAST_HOSTNAMES]
                     .orEmpty()
-                    .split(',', ' ')
+                    .split(
+                        ',',
+                        ' ',
+                    )
                     .map { it.trim().lowercase() }
                     .filter { it.isNotEmpty() },
                 libraryFile = defaultDataDir(
@@ -124,12 +225,22 @@ internal fun defaultConfigDir(
     osName: String,
 ): Path {
     environment["NZBCAST_CONFIG_DIR"]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
-    if (osName.startsWith("windows", ignoreCase = true)) {
+    val isWindows = osName.startsWith(
+        prefix = "windows",
+        ignoreCase = true,
+    )
+    if (isWindows) {
         val base = environment["APPDATA"]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Roaming"
-        return Path(base, "nzbcast")
+        return Path(
+            base,
+            APP_DIRECTORY_NAME,
+        )
     }
     val base = environment["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() } ?: "$home/.config"
-    return Path(base, "nzbcast")
+    return Path(
+        base,
+        APP_DIRECTORY_NAME,
+    )
 }
 
 /**
@@ -142,17 +253,23 @@ internal fun defaultDataDir(
     osName: String,
 ): Path {
     environment["NZBCAST_DATA_DIR"]?.takeIf { it.isNotBlank() }?.let { return Path(it) }
-    if (osName.startsWith("windows", ignoreCase = true)) {
+    val isWindows = osName.startsWith(
+        prefix = "windows",
+        ignoreCase = true,
+    )
+    if (isWindows) {
         val base = environment["LOCALAPPDATA"]?.takeIf { it.isNotBlank() } ?: "$home/AppData/Local"
-        return Path(base, "nzbcast")
+        return Path(
+            base,
+            APP_DIRECTORY_NAME,
+        )
     }
     val base = environment["XDG_DATA_HOME"]?.takeIf { it.isNotBlank() } ?: "$home/.local/share"
-    return Path(base, "nzbcast")
+    return Path(
+        base,
+        APP_DIRECTORY_NAME,
+    )
 }
-
-private val BLOCK_HOST = Regex("USENET_BLOCK_(\\d+)_HOST")
-
-private val EXTRA_INDEXER_URL = Regex("NEWZNAB_(\\d+)_URL")
 
 /** The numbers of the block accounts in [environment] (USENET_BLOCK_1_HOST and so on) that have a host, in order. */
 fun blockNumbers(environment: Map<String, String>): List<Int> = numbers(
@@ -175,3 +292,47 @@ private fun numbers(
     .keys
     .mapNotNull { key -> name.matchEntire(key)?.groupValues?.get(1)?.toIntOrNull() }
     .sorted()
+
+internal fun String?.parseEnabled(): Boolean =
+    this?.parseBooleanFlag() != false
+
+internal fun String?.parseTimeoutSeconds(): Int =
+    this?.trim()?.toIntOrNull()?.coerceIn(
+        minimumValue = MIN_INDEXER_TIMEOUT_SECONDS,
+        maximumValue = MAX_INDEXER_TIMEOUT_SECONDS,
+    ) ?: DEFAULT_INDEXER_TIMEOUT_SECONDS
+
+internal fun String?.parseTls(port: Int): Boolean =
+    this?.trim()?.lowercase()?.toBooleanStrictOrNull() ?: (port != PLAIN_NNTP_PORT)
+
+private fun indexerFromEnvironment(
+    slot: Int,
+    url: String,
+    apiKey: String,
+    environment: Map<String, String>,
+): IndexerSettings {
+    val nameKey = indexerKey(
+        slot = slot,
+        suffix = SUFFIX_NAME,
+    )
+    val enabledKey = indexerKey(
+        slot = slot,
+        suffix = SUFFIX_ENABLED,
+    )
+    val timeoutKey = indexerKey(
+        slot = slot,
+        suffix = SUFFIX_TIMEOUT,
+    )
+    return IndexerSettings(
+        url = url.trim(),
+        apiKey = apiKey.trim(),
+        name = environment[nameKey]?.trim()?.takeIf { it.isNotEmpty() },
+        enabled = environment[enabledKey].parseEnabled(),
+        timeoutSeconds = environment[timeoutKey].parseTimeoutSeconds(),
+    )
+}
+
+private const val APP_DIRECTORY_NAME = "nzbcast"
+
+private val BLOCK_HOST = Regex("${BLOCK_PREFIX}(\\d+)_$SUFFIX_HOST")
+private val EXTRA_INDEXER_URL = Regex("${INDEXER_PREFIX}(\\d+)_$SUFFIX_URL")

@@ -8,6 +8,8 @@ import nzbcast.shared.Ratings
 data class OmdbResponse(
     @SerialName("Ratings") val ratings: List<OmdbRating> = emptyList(),
     val imdbRating: String? = null,
+    @SerialName("Response") val response: String? = null,
+    @SerialName("Error") val error: String? = null,
 )
 
 internal fun OmdbResponse.toRatings() = Ratings(

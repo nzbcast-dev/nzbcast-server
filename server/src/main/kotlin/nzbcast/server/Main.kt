@@ -19,9 +19,12 @@ import nzbcast.server.logs.captureOutput
 import nzbcast.server.logs.logRoutes
 import nzbcast.server.logs.reportFailures
 import nzbcast.api.NzbCore
+import nzbcast.server.settings.NntpProbe
+import nzbcast.server.settings.SocketNntpProbe
 import nzbcast.server.settings.passwordSetupRoutes
 import nzbcast.server.settings.restartSoon
 import nzbcast.server.settings.settingsRoutes
+import nzbcast.server.settings.settingsTestRoutes
 import nzbcast.server.settings.signInRoutes
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -208,6 +211,7 @@ fun appModule(
             }
         }.also(onCreateCloseable)
     }
+    single<NntpProbe> { SocketNntpProbe() }
     single {
         SourceService(
             tmdb = get(),
@@ -216,6 +220,7 @@ fun appModule(
                     http = get(),
                     baseUrl = indexer.url,
                     apiKey = indexer.apiKey,
+                    timeout = indexer.timeoutSeconds.seconds,
                 )
             },
             language = settings.languages.audio,
@@ -288,6 +293,7 @@ fun Application.module(
                     settings = settings,
                     restart = restart,
                 )
+                settingsTestRoutes(settings = settings)
             }
             getKoin().getOrNull<LogBuffer>()?.let { logRoutes(it) }
         }

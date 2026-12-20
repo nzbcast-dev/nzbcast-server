@@ -1,8 +1,24 @@
 package nzbcast.server.settings
 
-/** A card on the settings form: related fields under one heading, with a line saying what they are for. */
-internal class SettingsSection(
-    val title: String,
-    val description: String,
-    val fields: List<Field>,
-)
+/** A top-level tab on the settings page. */
+internal enum class SettingsSection(
+    val id: String,
+    val label: String,
+) {
+    CATALOG(
+        id = "catalog",
+        label = "Metadata & Playback",
+    ),
+    INDEXERS(
+        id = "indexers",
+        label = "Indexers",
+    ),
+    USENET(
+        id = "usenet",
+        label = "Usenet Servers",
+    ),
+    ACCESS(
+        id = "access",
+        label = "Access & Network",
+    ),
+}
