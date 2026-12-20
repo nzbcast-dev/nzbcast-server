@@ -32,7 +32,7 @@ class ServerCoreReleaseGroupTest {
     private val show = TitleSummary(
         tmdbId = 42,
         type = MediaType.SHOW,
-        name = "Frieren",
+        name = "Sample Series",
         year = 2023,
         posterUrl = null,
     )
@@ -52,7 +52,7 @@ class ServerCoreReleaseGroupTest {
         val myList = MyListStore(database)
         val unavailable = UnavailableStore(database)
         val showJson = """
-            {"id":42,"name":"Frieren","original_language":"ja","genres":[],
+            {"id":42,"name":"Sample Series","original_language":"ja","genres":[],
              "external_ids":{"tvdb_id":99},"seasons":[{"season_number":1,"name":"Season 1","episode_count":12}]}
         """.trimIndent()
         val movieJson = """{"id":42,"original_language":"en","external_ids":{"imdb_id":"tt42"}}"""
@@ -62,9 +62,9 @@ class ServerCoreReleaseGroupTest {
         ) { url ->
             when {
                 url.encodedPath == "/api" -> newznabResults(
-                    "[SubsPlease] Frieren - 01 (1080p)",
-                    "[Erai-raws] Frieren - 02 (1080p)",
-                    "Movie.2023.1080p.WEB-FLUX",
+                    "[GroupA] Sample Series - 01 (1080p)",
+                    "[Group-B] Sample Series - 02 (1080p)",
+                    "Movie.2023.1080p.WEB-TeamBeta",
                 )
                 url.encodedPath == "/3/tv/42" -> showJson
                 url.encodedPath == "/3/movie/42" -> movieJson
@@ -134,7 +134,7 @@ class ServerCoreReleaseGroupTest {
                 target = movieTarget,
                 positionSeconds = 950.0,
                 durationSeconds = 1_000.0,
-                sourceId = "Movie.2023.1080p.WEB-FLUX",
+                sourceId = "Movie.2023.1080p.WEB-TeamBeta",
             ),
         )
         assertNull(seriesReleaseGroups.groupFor(tmdbId = 42))
@@ -146,23 +146,23 @@ class ServerCoreReleaseGroupTest {
                 target = episodeOne,
                 positionSeconds = 500.0,
                 durationSeconds = 1_000.0,
-                sourceId = "[SubsPlease] Frieren - 01 (1080p)",
+                sourceId = "[GroupA] Sample Series - 01 (1080p)",
             ),
         )
         assertNull(seriesReleaseGroups.groupFor(tmdbId = 42))
 
-        // Crossing 90% clamps to SubsPlease.
+        // Crossing 90% clamps to GroupA.
         core.recordProgress(
             ProgressReport(
                 title = show,
                 target = episodeOne,
                 positionSeconds = 920.0,
                 durationSeconds = 1_000.0,
-                sourceId = "[SubsPlease] Frieren - 01 (1080p)",
+                sourceId = "[GroupA] Sample Series - 01 (1080p)",
             ),
         )
         assertEquals(
-            expected = "subsplease",
+            expected = "groupa",
             actual = seriesReleaseGroups.groupFor(tmdbId = 42),
         )
 
@@ -175,7 +175,7 @@ class ServerCoreReleaseGroupTest {
             ),
         )
         assertEquals(
-            expected = "subsplease",
+            expected = "groupa",
             actual = seriesReleaseGroups.groupFor(tmdbId = 42),
         )
 
@@ -186,11 +186,11 @@ class ServerCoreReleaseGroupTest {
                 target = episodeTwo,
                 positionSeconds = 950.0,
                 durationSeconds = 1_000.0,
-                sourceId = "[Erai-raws] Frieren - 02 (1080p)",
+                sourceId = "[Group-B] Sample Series - 02 (1080p)",
             ),
         )
         assertEquals(
-            expected = "erai-raws",
+            expected = "group-b",
             actual = seriesReleaseGroups.groupFor(tmdbId = 42),
         )
     }

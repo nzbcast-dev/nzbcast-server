@@ -131,7 +131,7 @@ class ConnectionTesterTest {
                     actual = request.url.parameters["apikey"],
                 )
                 respond(
-                    content = """{"Title":"The Shawshank Redemption","Response":"True"}""",
+                    content = """{"Title":"Sample Movie","Response":"True"}""",
                     headers = jsonHeaders(),
                 )
             },

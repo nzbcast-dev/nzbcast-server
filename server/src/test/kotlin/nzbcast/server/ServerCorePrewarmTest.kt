@@ -64,7 +64,7 @@ class ServerCorePrewarmTest {
             when {
                 url.encodedPath == "/api" -> {
                     searchedEpisodes += url.parameters["season"] to url.parameters["ep"]
-                    newznabResults("Show.S01E02.1080p.WEB-NTb")
+                    newznabResults("Show.S01E02.1080p.WEB-TeamAlpha")
                 }
                 url.encodedPath == "/3/tv/42" -> showJson
                 else -> null

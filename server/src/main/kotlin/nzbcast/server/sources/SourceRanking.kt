@@ -40,8 +40,8 @@ internal fun mergeResults(perIndexer: List<Result<List<NewznabItem>>>): List<New
 }
 
 /**
- * The part of a release name where tags go, after the title, so a title's own words are not read as tags: The Italian
- * Job is not Italian. A name with no year or season, as fansubs are, is all tags. Subtitle languages are left out.
+ * The part of a release name where tags go, after the title, so a title's own words are not read as tags: "Italian
+ * Recipe (2020)" is not tagged Italian. A name with no year or season is all tags. Subtitle languages are left out.
  */
 internal fun releaseTags(title: String): String {
     val tags = TITLE_END.find(title)
@@ -54,7 +54,7 @@ internal fun releaseTags(title: String): String {
  * Drops releases dubbed into a language other than [language] (null: one release names never mark, so any dub) and
  * orders the rest best first: not previously failed, matching [preferredReleaseGroup] when set, in [language] only,
  * untagged too when [untaggedFits], then multi-language, then other untagged; resolution by [maxQuality]; then newest,
- * since older posts are likelier to have lost articles to takedowns.
+ * since older posts are likelier to have expired or missing articles.
  */
 internal fun rankSources(
     items: List<NewznabItem>,

@@ -67,3 +67,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - Commit messages are one plain sentence describing the user-visible effect ("Skip releases tagged FR when another
   language is wanted"). One topic per commit.
 - One top-level type per file.
+- No magic strings: encode fixed protocol values, route paths, field/attribute names, CSS classes, DOM IDs, and
+  configuration keys as constants or enums.
+- Never allude to piracy in code, comments, docs, or tests, and avoid proper titles of copyrighted works or real
+  release group names (use generic placeholders like `Sample Show`, `Sample Movie`, `GroupA`).

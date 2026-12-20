@@ -50,7 +50,7 @@ class CatalogServiceTest {
         // Typed endpoints (trending/movie, trending/tv) omit media_type.
         val body = """
             {"page":1,"results":[
-              {"id":1,"title":"Dune","release_date":"2021-09-15","poster_path":"/dune.jpg"}
+              {"id":1,"title":"Sample Movie","release_date":"2021-09-15","poster_path":"/sample.jpg"}
             ]}
         """.trimIndent()
 
@@ -61,9 +61,9 @@ class CatalogServiceTest {
                 TitleSummary(
                     tmdbId = 1,
                     type = MediaType.MOVIE,
-                    name = "Dune",
+                    name = "Sample Movie",
                     year = 2021,
-                    posterUrl = "https://image.tmdb.org/t/p/w342/dune.jpg",
+                    posterUrl = "https://image.tmdb.org/t/p/w342/sample.jpg",
                 ),
             ),
             actual = titles,
@@ -74,8 +74,8 @@ class CatalogServiceTest {
     fun `search keeps movies and shows and drops people`() = runTest {
         val body = """
             {"page":1,"results":[
-              {"id":1,"media_type":"movie","title":"Dune"},
-              {"id":2,"media_type":"tv","name":"Severance"},
+              {"id":1,"media_type":"movie","title":"Sample Movie"},
+              {"id":2,"media_type":"tv","name":"Sample Show"},
               {"id":3,"media_type":"person","name":"Someone"}
             ]}
         """.trimIndent()
@@ -186,7 +186,7 @@ class CatalogServiceTest {
                         requestedPath = request.url.encodedPath
                         withGenres = request.url.parameters["with_genres"].orEmpty()
                         val results =
-                            """{"page":1,"results":[{"id":5,"title":"Blade Runner","release_date":"1982-06-25"}]}"""
+                            """{"page":1,"results":[{"id":5,"title":"Example Film","release_date":"2020-06-25"}]}"""
                         respond(
                             content = results,
                             status = HttpStatusCode.OK,
@@ -206,6 +206,6 @@ class CatalogServiceTest {
 
         assertEquals("/3/discover/movie", requestedPath)
         assertEquals("28,878", withGenres)
-        assertEquals(listOf("Blade Runner"), found.map { it.name })
+        assertEquals(listOf("Example Film"), found.map { it.name })
     }
 }

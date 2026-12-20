@@ -4,7 +4,7 @@ private val LEADING_BRACKET = Regex("""^\s*\[([^\]\r\n]+)]""")
 private val TRAILING_EXTENSION = Regex("""(?i)\.(mkv|mp4|avi|ts|m4v|webm|nzb)$""")
 private val TRAILING_BRACKETED = Regex("""\s*(\[[^\]\r\n]*]|\([^)\r\n]*\))\s*$""")
 private val TRAILING_UPLOADER_SUFFIX = Regex(
-    """(?i)(?<=\S)-(xpost|postbot|obfuscated|scrambled|asrequested|nzbgeek|rp)$""",
+    """(?i)(?<=\S)-(xpost|postbot|obfuscated|scrambled|asrequested|rp)$""",
 )
 private val TRAILING_HYPHEN_GROUP = Regex("""(?<=\S)-([A-Za-z0-9]{2,24})$""")
 private val HEX_HASH = Regex("""(?i)^[0-9a-f]{8,}$""")
@@ -134,8 +134,8 @@ private val IGNORED_HYPHEN_SUFFIXES = setOf(
 )
 
 /**
- * Parses a normalized lowercase release group from [releaseName]: either a leading fansub tag (`[SubsPlease]`) or a
- * trailing scene/P2P suffix (`-NTb`). Returns null for groupless or obfuscated names.
+ * Parses a normalized lowercase release group from [releaseName]: either a leading bracket tag (`[GroupA]`) or a
+ * trailing hyphen suffix (`-GroupB`). Returns null for groupless or obfuscated names.
  */
 internal fun parseReleaseGroup(releaseName: String): String? {
     val trimmed = releaseName.trim()

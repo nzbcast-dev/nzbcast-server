@@ -128,13 +128,13 @@ class SourceServiceTest {
         val groups = SeriesReleaseGroupStore(testDatabase())
         groups.remember(
             tmdbId = 2,
-            releaseGroup = "ntb",
+            releaseGroup = "teamalpha",
         )
         val service = fakeSourceService(seriesReleaseGroups = groups) { url ->
             when {
                 url.isIndexer() -> newznabResults(
-                    "Show.S01E02.1080p.WEB-FLUX",
-                    "Show.S01E02.1080p.WEB-NTb",
+                    "Show.S01E02.1080p.WEB-TeamBeta",
+                    "Show.S01E02.1080p.WEB-TeamAlpha",
                 )
                 url.encodedPath == "/3/tv/2" -> show
                 else -> null
@@ -142,7 +142,7 @@ class SourceServiceTest {
         }
 
         assertEquals(
-            expected = listOf("Show.S01E02.1080p.WEB-NTb", "Show.S01E02.1080p.WEB-FLUX"),
+            expected = listOf("Show.S01E02.1080p.WEB-TeamAlpha", "Show.S01E02.1080p.WEB-TeamBeta"),
             actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(PlayTarget.Episode(2, 1, 2)))
                 .value
                 .map { it.releaseName },
@@ -178,14 +178,14 @@ class SourceServiceTest {
     @Test
     fun `a transient indexer failure on a non-anime episode is not cached as empty`() = runTest {
         val show = """
-            {"id":42,"name":"Severance","original_language":"en","genres":[{"id":18,"name":"Drama"}],
+            {"id":42,"name":"Sample Show","original_language":"en","genres":[{"id":18,"name":"Drama"}],
              "external_ids":{"tvdb_id":99},"seasons":[{"season_number":1,"name":"Season 1","episode_count":2}]}
         """.trimIndent()
         var indexerDown = true
         val episode = PlayTarget.Episode(tmdbId = 42, season = 1, episode = 2)
         val service = fakeSourceService { url ->
             when {
-                url.isIndexer() -> if (indexerDown) null else newznabResults("Severance.S01E02.1080p.WEB-NTb")
+                url.isIndexer() -> if (indexerDown) null else newznabResults("Sample.Show.S01E02.1080p.WEB-TeamAlpha")
                 url.encodedPath == "/3/tv/42" -> show
                 else -> null
             }
@@ -196,7 +196,7 @@ class SourceServiceTest {
 
         indexerDown = false
         assertEquals(
-            expected = listOf("Severance.S01E02.1080p.WEB-NTb"),
+            expected = listOf("Sample.Show.S01E02.1080p.WEB-TeamAlpha"),
             actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(episode)).value.map { it.releaseName },
         )
     }

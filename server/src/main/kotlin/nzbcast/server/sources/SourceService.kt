@@ -70,7 +70,7 @@ class SourceService(
     }
 
     /**
-     * Long-running anime is released by absolute number ("One Piece - 1100", or "S22E1100"), which the indexer's
+     * Long-running anime is often numbered continuously ("Long Series - 1100", or "S22E1100"), which the indexer's
      * season and episode search misses or finds only a few of. Searches the title and that number, keeping only
      * releases that name it.
      * Specials (season 0) have no absolute number.
@@ -106,7 +106,7 @@ class SourceService(
 
     /**
      * For anime TMDB keeps in one long season, where [target] falls in the seasons releases use, from the show's
-     * episode groups (Tokyo Revengers' S01E25 is S02E01). Null for other shows, or when TMDB cannot say.
+     * episode groups (for example, S01E25 mapping to S02E01). Null for other shows, or when TMDB cannot say.
      */
     private suspend fun animeReleaseNumber(
         show: TmdbDetail,

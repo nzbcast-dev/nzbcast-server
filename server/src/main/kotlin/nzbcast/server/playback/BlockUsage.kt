@@ -20,7 +20,7 @@ suspend fun reportBlockUsage(
     }
 }
 
-/** "Block accounts supplied 85 articles in the last minute: news.blocknews.net 80, eu.example.net 5". */
+/** "Block accounts supplied 85 articles in the last minute: news.block.example 80, eu.example.net 5". */
 internal fun blockUsageLine(
     blocks: List<NntpServer>,
     added: List<Long>,

@@ -96,10 +96,10 @@ class SourceParsingTest {
     fun `an original language releases never name drops every dub and keeps untagged first`() {
         val ranked = rankSources(
             items = listOf(
-                item(guid = "french", title = "Tokyo.Revengers.S01E01.FR.HDTV-720p.AAC.2.0.x264-2B1C", daysOld = 1),
-                item(guid = "vostfr", title = "Tokyo.Revengers.S01E01.VOSTFR.1080p.WEB.H264", daysOld = 1),
-                item(guid = "dual", title = "Tokyo.Revengers.S01E01.DUAL.1080p.WEB.H264", daysOld = 1),
-                item(guid = "untagged", title = "[SubsPlease] Tokyo Revengers - 01 (1080p)", daysOld = 300),
+                item(guid = "french", title = "Sample.Series.S01E01.FR.HDTV-720p.AAC.2.0.x264-2B1C", daysOld = 1),
+                item(guid = "vostfr", title = "Sample.Series.S01E01.VOSTFR.1080p.WEB.H264", daysOld = 1),
+                item(guid = "dual", title = "Sample.Series.S01E01.DUAL.1080p.WEB.H264", daysOld = 1),
+                item(guid = "untagged", title = "[GroupA] Sample Series - 01 (1080p)", daysOld = 300),
             ),
             failedIds = emptySet(),
             now = now,
@@ -117,12 +117,12 @@ class SourceParsingTest {
     fun `words in a title are not read as tags`() {
         val ranked = rankSources(
             items = listOf(
-                item(guid = "italian-job", title = "The.Italian.Job.2003.1080p.BluRay.x264"),
-                item(guid = "french-dispatch", title = "The.French.Dispatch.2021.1080p.WEB-DL"),
-                item(guid = "trilogy", title = "Trilogy.of.Terror.1975.1080p.BluRay"),
-                item(guid = "collection", title = "The.Collection.S01E01.1080p.WEB"),
-                item(guid = "dub", title = "The.Italian.Job.2003.iTALiAN.1080p.BluRay"),
-                item(guid = "box-set", title = "The.Matrix.Trilogy.1999-2003.1080p.BluRay"),
+                item(guid = "italian-word", title = "Italian.Recipe.2020.1080p.BluRay.x264"),
+                item(guid = "french-word", title = "French.Story.2021.1080p.WEB-DL"),
+                item(guid = "trilogy", title = "Trilogy.of.Tales.2018.1080p.BluRay"),
+                item(guid = "collection", title = "Collection.Notes.S01E01.1080p.WEB"),
+                item(guid = "dub", title = "Italian.Recipe.2020.iTALiAN.1080p.BluRay"),
+                item(guid = "box-set", title = "Sample.Trilogy.2019-2023.1080p.BluRay"),
             ),
             failedIds = emptySet(),
             now = now,
@@ -131,7 +131,7 @@ class SourceParsingTest {
         )
 
         assertEquals(
-            expected = listOf("italian-job", "french-dispatch", "trilogy", "collection"),
+            expected = listOf("italian-word", "french-word", "trilogy", "collection"),
             actual = ranked.map { it.id },
         )
     }
@@ -140,7 +140,7 @@ class SourceParsingTest {
     fun `subtitle languages are not read as dubs`() {
         val ranked = rankSources(
             items = listOf(
-                item(guid = "erai", title = "[Erai-raws] Show - 01 [1080p][ENG][POR-BR][SPA][ITA][RUS]"),
+                item(guid = "multi-sub", title = "[Group-B] Show - 01 [1080p][ENG][POR-BR][SPA][ITA][RUS]"),
                 item(guid = "eng-sub", title = "Show.S01E01.1080p.WEB.Eng.Sub"),
                 item(guid = "english-subs", title = "Show S01E01 1080p WEB English-Subs"),
             ),
@@ -151,7 +151,7 @@ class SourceParsingTest {
         )
 
         assertEquals(
-            expected = listOf("erai", "eng-sub", "english-subs"),
+            expected = listOf("multi-sub", "eng-sub", "english-subs"),
             actual = ranked.map { it.id },
         )
     }
@@ -160,16 +160,16 @@ class SourceParsingTest {
     fun `preferred release group ranks first among live releases and falls back when failed or absent`() {
         val ranked = rankSources(
             items = listOf(
-                item(guid = "other-new", title = "[SubsPlease] Show - 02 (1080p)", daysOld = 1),
-                item(guid = "preferred-dual", title = "[Judas] Show - 02 (1080p) [DUAL]", daysOld = 30),
-                item(guid = "preferred-720", title = "[Judas] Show - 02 (720p) [DUAL]", daysOld = 1),
-                item(guid = "preferred-failed", title = "[Judas] Show - 02 (1080p)", daysOld = 1),
+                item(guid = "other-new", title = "[GroupA] Show - 02 (1080p)", daysOld = 1),
+                item(guid = "preferred-dual", title = "[GroupC] Show - 02 (1080p) [DUAL]", daysOld = 30),
+                item(guid = "preferred-720", title = "[GroupC] Show - 02 (720p) [DUAL]", daysOld = 1),
+                item(guid = "preferred-failed", title = "[GroupC] Show - 02 (1080p)", daysOld = 1),
             ),
             failedIds = setOf("preferred-failed"),
             now = now,
             language = null,
             untaggedFits = true,
-            preferredReleaseGroup = "judas",
+            preferredReleaseGroup = "groupc",
         )
 
         assertEquals(
@@ -179,14 +179,14 @@ class SourceParsingTest {
 
         val fallback = rankSources(
             items = listOf(
-                item(guid = "other-old", title = "Show.S01E02.1080p.WEB-NTb", daysOld = 20),
-                item(guid = "other-new", title = "Show.S01E02.1080p.WEB-FLUX", daysOld = 2),
+                item(guid = "other-old", title = "Show.S01E02.1080p.WEB-TeamAlpha", daysOld = 20),
+                item(guid = "other-new", title = "Show.S01E02.1080p.WEB-TeamBeta", daysOld = 2),
             ),
             failedIds = emptySet(),
             now = now,
             language = Language.ENGLISH,
             untaggedFits = true,
-            preferredReleaseGroup = "judas",
+            preferredReleaseGroup = "groupc",
         )
 
         assertEquals(
@@ -234,7 +234,7 @@ class SourceParsingTest {
             <?xml version="1.0" encoding="UTF-8"?>
             <rss version="2.0" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/"><channel>
               <item>
-                <title>The.Matrix.1999.1080p.BluRay.x264</title>
+                <title>Sample.Movie.2020.1080p.BluRay.x264</title>
                 <guid isPermaLink="true">https://indexer/details/abc</guid>
                 <link>https://indexer/get/abc?apikey=k</link>
                 <pubDate>Thu, 03 Sep 2026 10:00:00 +0000</pubDate>
@@ -246,7 +246,7 @@ class SourceParsingTest {
         val items = parseNewznab(xml)
 
         assertEquals(
-            expected = listOf("The.Matrix.1999.1080p.BluRay.x264" to 12345L),
+            expected = listOf("Sample.Movie.2020.1080p.BluRay.x264" to 12345L),
             actual = items.map { it.title to it.sizeBytes },
         )
     }

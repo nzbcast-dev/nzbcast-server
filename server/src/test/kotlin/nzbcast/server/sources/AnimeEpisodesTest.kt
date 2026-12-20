@@ -12,13 +12,13 @@ import kotlin.test.assertTrue
 class AnimeEpisodesTest {
     private fun names(title: String) = namesEpisode(
         title = title,
-        showName = "One Piece",
+        showName = "Long Series",
         season = 21,
         episode = 208,
         absolute = 1100,
     )
 
-    // Tokyo Revengers: TMDB's one season of 63, split as releases are into 24 and then 13.
+    // One TMDB season of 63 episodes, split as releases are into 24 and then 13.
     private val seasons = TmdbEpisodeGroup(
         id = "g",
         name = "Seasons",
@@ -78,52 +78,52 @@ class AnimeEpisodesTest {
     fun `an absolute number that is also the season's episode number names no other season`() {
         fun namesFirstSeasonEighteen(title: String) = namesEpisode(
             title = title,
-            showName = "Tokyo Revengers",
+            showName = "Split Series",
             season = 1,
             episode = 18,
             absolute = 18,
         )
 
-        assertTrue(namesFirstSeasonEighteen("Tokyo.Revengers.S01E18.1080p.CR.WEB-DL.AAC2.0.H.264.DUAL-BiOMA"))
-        assertTrue(namesFirstSeasonEighteen("[NotYears] Tokyo Revengers - 18 (WEB 1080p x264 10-bit AAC-EAC3)"))
-        assertFalse(namesFirstSeasonEighteen("Tokyo.Revengers.S02E18.A.Bad.Hunch.1080p.DSNP.WEB-DL.AAC2.0.H.264-OldT"))
-        assertFalse(namesFirstSeasonEighteen("[ToonsHub] Tokyo Revengers: Tenjiku-hen - 05 (S02E18) (Japanese 1080p)"))
+        assertTrue(namesFirstSeasonEighteen("Split.Series.S01E18.1080p.WEB-DL.AAC2.0.H.264.DUAL-GroupA"))
+        assertTrue(namesFirstSeasonEighteen("[GroupB] Split Series - 18 (WEB 1080p x264 10-bit AAC-EAC3)"))
+        assertFalse(namesFirstSeasonEighteen("Split.Series.S02E18.Episode.Title.1080p.WEB-DL.AAC2.0.H.264-GroupC"))
+        assertFalse(namesFirstSeasonEighteen("[GroupD] Split Series: Arc Two - 05 (S02E18) (Japanese 1080p)"))
     }
 
     @Test
     fun `matches the absolute number in any season or after a dash`() {
-        assertTrue(names("One.Piece.S22E1100.1080p.CR.WEB-DL.Dual.Audio.AAC2.0.H.264-OldT"))
-        assertTrue(names("One.Piece.S14E1100.720p.WEB.H264-SKYANiME"))
-        assertTrue(names("[SubsPlease] One Piece - 1100 (1080p) [ABCD1234]"))
-        assertTrue(names("[ASW] One Piece-1100v2 [1080p HEVC]"))
-        assertTrue(names("One Piece S21E208 1080p"))
+        assertTrue(names("Long.Series.S22E1100.1080p.WEB-DL.Dual.Audio.AAC2.0.H.264-GroupC"))
+        assertTrue(names("Long.Series.S14E1100.720p.WEB.H264-GroupE"))
+        assertTrue(names("[GroupA] Long Series - 1100 (1080p) [ABCD1234]"))
+        assertTrue(names("[GroupB] Long Series-1100v2 [1080p HEVC]"))
+        assertTrue(names("Long Series S21E208 1080p"))
     }
 
     @Test
     fun `rejects other episodes and batches`() {
-        assertFalse(names("[ASW] One Piece-1155 [1080p HEVC][21100A06]"))
-        assertFalse(names("One.Piece.S21E1101.1080p"))
-        assertFalse(names("One Piece 1100 1080p H.264"))
-        assertFalse(names("[Group] One Piece - 1090-1100 [Batch]"))
+        assertFalse(names("[GroupB] Long Series-1155 [1080p HEVC][21100A06]"))
+        assertFalse(names("Long.Series.S21E1101.1080p"))
+        assertFalse(names("Long Series 1100 1080p H.264"))
+        assertFalse(names("[Group] Long Series - 1090-1100 [Batch]"))
     }
 
     @Test
     fun `a dash number names no other season or show`() {
         fun namesFirstSeasonTwelve(title: String) = namesEpisode(
             title = title,
-            showName = "SPY x FAMILY",
+            showName = "SAMPLE x SHOW",
             season = 1,
             episode = 12,
             absolute = 12,
         )
 
-        assertTrue(namesFirstSeasonTwelve("[SubsPlease] Spy x Family - 12 (1080p) [ABCD1234]"))
-        assertFalse(namesFirstSeasonTwelve("[SubsPlease] Spy x Family S2 - 12 (1080p) [ABCD1234]"))
-        assertFalse(namesFirstSeasonTwelve("[Group] Spy x Family - 12 (S02E12) [1080p]"))
+        assertTrue(namesFirstSeasonTwelve("[GroupA] Sample x Show - 12 (1080p) [ABCD1234]"))
+        assertFalse(namesFirstSeasonTwelve("[GroupA] Sample x Show S2 - 12 (1080p) [ABCD1234]"))
+        assertFalse(namesFirstSeasonTwelve("[Group] Sample x Show - 12 (S02E12) [1080p]"))
         assertFalse(
             namesEpisode(
-                title = "[SubsPlease] Naruto Shippuden - 105 (1080p)",
-                showName = "Naruto",
+                title = "[GroupA] Example Show Sequel - 105 (1080p)",
+                showName = "Example Show",
                 season = 5,
                 episode = 1,
                 absolute = 105,

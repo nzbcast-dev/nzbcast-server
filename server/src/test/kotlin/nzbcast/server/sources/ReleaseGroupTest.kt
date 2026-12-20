@@ -6,50 +6,50 @@ import kotlin.test.assertNull
 
 class ReleaseGroupTest {
     @Test
-    fun `parses bracketed fansub groups and skips metadata prefixes`() {
+    fun `parses bracketed release groups and skips metadata prefixes`() {
         assertEquals(
-            expected = "subsplease",
-            actual = parseReleaseGroup("[SubsPlease] Frieren - 01 (1080p) [A1B2C3D4].mkv"),
+            expected = "groupa",
+            actual = parseReleaseGroup("[GroupA] Sample Show - 01 (1080p) [A1B2C3D4].mkv"),
         )
         assertEquals(
-            expected = "erai-raws",
-            actual = parseReleaseGroup("[Erai-raws] Show - 01 [1080p][ENG][POR-BR].mkv"),
+            expected = "group-b",
+            actual = parseReleaseGroup("[Group-B] Show - 01 [1080p][ENG][POR-BR].mkv"),
         )
         assertEquals(
-            expected = "judas",
-            actual = parseReleaseGroup("[1080p][Judas] Show - 01 [HEVC x265 10bit][Dual-Audio]"),
+            expected = "groupc",
+            actual = parseReleaseGroup("[1080p][GroupC] Show - 01 [HEVC x265 10bit][Dual-Audio]"),
         )
         assertEquals(
-            expected = "ember",
-            actual = parseReleaseGroup("[HEVC] [EMBER] Show - 01 [1080p]"),
+            expected = "groupd",
+            actual = parseReleaseGroup("[HEVC] [GROUPD] Show - 01 [1080p]"),
         )
         assertEquals(
-            expected = "subsplease",
-            actual = parseReleaseGroup("[1080p x265][SubsPlease] Show - 01"),
+            expected = "groupa",
+            actual = parseReleaseGroup("[1080p x265][GroupA] Show - 01"),
         )
         assertEquals(
-            expected = "anime time",
-            actual = parseReleaseGroup("[Anime Time] Show - 01 [1080p]"),
+            expected = "team alpha",
+            actual = parseReleaseGroup("[Team Alpha] Show - 01 [1080p]"),
         )
     }
 
     @Test
-    fun `parses trailing scene and P2P groups after stripping extensions, CRCs, and uploader tags`() {
+    fun `parses trailing hyphen groups after stripping extensions, CRCs, and uploader tags`() {
         assertEquals(
-            expected = "ntb",
-            actual = parseReleaseGroup("Show.S01E01.1080p.NF.WEB-DL.DDP5.1.H.264-NTb.mkv"),
+            expected = "teamalpha",
+            actual = parseReleaseGroup("Show.S01E01.1080p.WEB-DL.DDP5.1.H.264-TeamAlpha.mkv"),
         )
         assertEquals(
-            expected = "flux",
-            actual = parseReleaseGroup("Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-FLUX [A1B2C3D4].mkv"),
+            expected = "teambeta",
+            actual = parseReleaseGroup("Show.S01E01.1080p.WEB-DL.DDP5.1.H.264-TeamBeta [A1B2C3D4].mkv"),
         )
         assertEquals(
-            expected = "sparks",
-            actual = parseReleaseGroup("Show.S01E01.2160p.WEB-DL.HDR.H.265-SPARKS-xpost"),
+            expected = "teamgamma",
+            actual = parseReleaseGroup("Show.S01E01.2160p.WEB-DL.HDR.H.265-TEAMGAMMA-xpost"),
         )
         assertEquals(
-            expected = "ntb",
-            actual = parseReleaseGroup("[REQ] Show.S01E01.1080p.WEB-DL.H264-NTb-Obfuscated"),
+            expected = "teamalpha",
+            actual = parseReleaseGroup("[REQ] Show.S01E01.1080p.WEB-DL.H264-TeamAlpha-Obfuscated"),
         )
     }
 
@@ -63,7 +63,7 @@ class ReleaseGroupTest {
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB.English-Subs"))
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB.Dual-Audio"))
         assertNull(parseReleaseGroup("Show - 01 (1080p)"))
-        assertNull(parseReleaseGroup("Spider-Man"))
+        assertNull(parseReleaseGroup("Alpha-Beta"))
         assertNull(parseReleaseGroup("a1b2c3d4e5f6a7b8c9d0"))
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-a1b2c3d4e5f6"))
         assertNull(parseReleaseGroup("Show.S01E01.1080p.WEB-Obfuscated"))

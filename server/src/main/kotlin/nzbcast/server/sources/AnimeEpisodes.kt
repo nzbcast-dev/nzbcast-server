@@ -9,7 +9,7 @@ private const val TV_GROUP = 7
 /** S01E08, and S22E1100 where the episode is already absolute. */
 private val SEASON_EPISODE = Regex("""(?i)\bS(\d{1,2})E(\d{1,4})\b""")
 
-/** A fansub's " - 1100" or "-1100", ahead of a space, bracket, version or the end ("- 08v2 [1080p]"). */
+/** A dash-separated episode number like " - 1100" or "-1100", ahead of a space, bracket, version or the end. */
 private val DASH_NUMBER = Regex("""-\s?(\d{2,4})(?:v\d)?(?=[\s\[(]|$)""")
 
 /** Several episodes in one release, which plays as one video: "Batch", "01-12", "01 ~ 12". */
@@ -23,15 +23,15 @@ internal fun TmdbDetail.absoluteEpisode(
     .filter { it.seasonNumber in 1 until season }
     .sumOf { it.episodeCount } + episode
 
-/** A fansub's group, "[SubsPlease]", or other words in brackets, "(1080p)". */
+/** A leading group tag, "[GroupA]", or other words in brackets, "(1080p)". */
 private val BRACKETED = Regex("""\[[^\]]*]|\([^)]*\)""")
 
 private val NOT_A_WORD = Regex("""[^\p{L}\p{N}]+""")
 
 /**
  * Whether a release title names this one episode, by season and episode or by its absolute number. A number after a
- * dash counts only when the title has no season and episode and the words before it are [showName]: "Spy x Family S2 -
- * 12" is another season, "Naruto Shippuden - 105" another show.
+ * dash counts only when the title has no season and episode and the words before it are [showName]: "Example Show S2 -
+ * 12" is another season, "Sample Show Sequel - 105" another show.
  */
 internal fun namesEpisode(
     title: String,
@@ -57,7 +57,7 @@ internal fun namesEpisode(
     }
 }
 
-/** A name's words in lower case, without brackets or punctuation: "[ASW] Re:Zero" is "re zero". */
+/** A name's words in lower case, without brackets or punctuation: "[GroupA] Alpha:Beta" is "alpha beta". */
 private fun words(name: String): String = name
     .replace(BRACKETED, " ")
     .replace("'", "")
@@ -71,9 +71,9 @@ internal fun List<TmdbEpisodeGroup>.releaseOrdering(): TmdbEpisodeGroup? = first
     ?: firstOrNull { it.type == PRODUCTION_GROUP && it.name.contains("season", ignoreCase = true) }
 
 /**
- * Where TMDB's [season] and [episode] fall in this ordering, as (season, episode): Tokyo Revengers' S01E25 is S02E01.
- * A group's order is its season. Null when the ordering leaves the episode out, puts it in Specials, or numbers it
- * the same.
+ * Where TMDB's [season] and [episode] fall in this ordering, as (season, episode): for example S01E25 mapping to
+ * S02E01. A group's order is its season. Null when the ordering leaves the episode out, puts it in Specials, or
+ * numbers it the same.
  */
 internal fun TmdbEpisodeGroup.releaseNumber(
     season: Int,

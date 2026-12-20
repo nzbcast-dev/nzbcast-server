@@ -19,7 +19,7 @@ class LibraryStoresTest {
     private val show = TitleSummary(
         tmdbId = 7,
         type = MediaType.SHOW,
-        name = "Frieren",
+        name = "Sample Series",
         year = 2023,
         posterUrl = null,
     )
@@ -223,20 +223,20 @@ class LibraryStoresTest {
 
         firstStore.remember(
             tmdbId = 7,
-            releaseGroup = "subsplease",
+            releaseGroup = "groupa",
         )
         assertEquals(
-            expected = "subsplease",
+            expected = "groupa",
             actual = SeriesReleaseGroupStore(LibraryDatabase.open(file)).groupFor(tmdbId = 7),
         )
 
         val secondStore = SeriesReleaseGroupStore(LibraryDatabase.open(file))
         secondStore.remember(
             tmdbId = 7,
-            releaseGroup = "erai-raws",
+            releaseGroup = "group-b",
         )
         assertEquals(
-            expected = "erai-raws",
+            expected = "group-b",
             actual = SeriesReleaseGroupStore(LibraryDatabase.open(file)).groupFor(tmdbId = 7),
         )
     }

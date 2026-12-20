@@ -65,7 +65,7 @@ data class Settings(
     val usenet: NntpServer,
     /**
      * Servers for articles [usenet] has lost, asked in order: block accounts on other backbones, or one provider's
-     * servers in other regions, where different takedown laws may have left the article in place.
+     * servers in other regions, where different retention policies may have left the article in place.
      */
     val usenetBlocks: List<NntpServer>,
     /** NZBCAST_PASSWORD: asked for by the server's pages and by apps signing in; null until the first run sets it. */
