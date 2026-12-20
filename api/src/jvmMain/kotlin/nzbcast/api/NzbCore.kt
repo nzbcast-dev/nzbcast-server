@@ -1,6 +1,7 @@
 package nzbcast.api
 
 import nzbcast.shared.EpisodeSummary
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
@@ -18,6 +19,15 @@ import nzbcast.shared.WatchedChange
 interface NzbCore {
     /** This week's trending movies or shows. */
     suspend fun trending(type: MediaType): Outcome<List<TitleSummary>>
+
+    /** TMDB genres for [type], or the combined movie and TV genre list when null. */
+    suspend fun genres(type: MediaType? = null): Outcome<List<Genre>>
+
+    /** Popular movies or shows matching every TMDB genre id in [genreIds]. */
+    suspend fun byGenres(
+        type: MediaType,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>>
 
     /** Movies and shows matching [query]. */
     suspend fun search(query: String): Outcome<List<TitleSummary>>

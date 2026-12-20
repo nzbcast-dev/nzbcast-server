@@ -36,6 +36,18 @@ class TmdbClient(private val http: HttpClient) : Closeable {
 
     suspend fun trendingShows(): TmdbPage = http.get("trending/tv/week").body()
 
+    suspend fun movieGenres(): TmdbGenreList = http.get("genre/movie/list").body()
+
+    suspend fun showGenres(): TmdbGenreList = http.get("genre/tv/list").body()
+
+    suspend fun discoverMovies(genreIds: List<Int>): TmdbPage = http.get("discover/movie") {
+        discoverParameters(genreIds)
+    }.body()
+
+    suspend fun discoverShows(genreIds: List<Int>): TmdbPage = http.get("discover/tv") {
+        discoverParameters(genreIds)
+    }.body()
+
 
     suspend fun search(query: String): TmdbPage = http.get("search/multi") {
         parameter(
@@ -125,6 +137,20 @@ internal const val ANIMATION_GENRE_ID = 16
 private const val PARAM_APPEND_TO_RESPONSE = "append_to_response"
 private const val PARAM_INCLUDE_IMAGE_LANGUAGE = "include_image_language"
 private const val INCLUDE_IMAGE_LANGUAGES = "en,null"
+private const val PARAM_WITH_GENRES = "with_genres"
+private const val PARAM_SORT_BY = "sort_by"
+private const val SORT_POPULARITY_DESC = "popularity.desc"
+
+private fun HttpRequestBuilder.discoverParameters(genreIds: List<Int>) {
+    parameter(
+        key = PARAM_WITH_GENRES,
+        value = genreIds.joinToString(separator = ","),
+    )
+    parameter(
+        key = PARAM_SORT_BY,
+        value = SORT_POPULARITY_DESC,
+    )
+}
 
 private fun HttpRequestBuilder.detailExtras() {
     parameter(

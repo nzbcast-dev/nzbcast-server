@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import nzbcast.api.Outcome
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
 import nzbcast.server.library.LibraryDatabase
@@ -114,5 +115,91 @@ class CatalogServiceTest {
             ),
             actual = response.toRatings(),
         )
+    }
+
+    @Test
+    fun `genres caches movie and TV genre lists and deduplicates combined list`() = runTest {
+        var requests = 0
+        val database = LibraryDatabase.open(createTempDirectory().resolve("library.db"))
+        val catalog = CatalogService(
+            omdb = null,
+            progress = ProgressStore(database),
+            myList = MyListStore(database),
+            unavailable = UnavailableStore(database),
+            tmdb = TmdbClient(
+                TmdbClient.httpClient(
+                    readToken = "token",
+                    engine = MockEngine { request ->
+                        requests++
+                        val body = when (request.url.encodedPath) {
+                            "/3/genre/movie/list" -> """{"genres":[{"id":28,"name":"Action"},{"id":16,"name":"Animation"}]}"""
+                            "/3/genre/tv/list" -> """{"genres":[{"id":16,"name":"Animation"},{"id":10765,"name":"Sci-Fi & Fantasy"}]}"""
+                            else -> """{"genres":[]}"""
+                        }
+                        respond(
+                            content = body,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    },
+                ),
+            ),
+        )
+
+        val combined = assertIs<Outcome.Ok<List<Genre>>>(catalog.genres()).value
+        assertEquals(
+            expected = listOf(
+                Genre(id = 28, name = "Action"),
+                Genre(id = 16, name = "Animation"),
+                Genre(id = 10765, name = "Sci-Fi & Fantasy"),
+            ),
+            actual = combined,
+        )
+        assertEquals(2, requests)
+
+        // Second call uses the cache without hitting TMDB again.
+        assertEquals(
+            expected = listOf(Genre(id = 28, name = "Action"), Genre(id = 16, name = "Animation")),
+            actual = assertIs<Outcome.Ok<List<Genre>>>(catalog.genres(MediaType.MOVIE)).value,
+        )
+        assertEquals(2, requests)
+    }
+
+    @Test
+    fun `byGenres calls TMDB discover with comma-separated genre ids`() = runTest {
+        var requestedPath = ""
+        var withGenres = ""
+        val database = LibraryDatabase.open(createTempDirectory().resolve("library.db"))
+        val catalog = CatalogService(
+            omdb = null,
+            progress = ProgressStore(database),
+            myList = MyListStore(database),
+            unavailable = UnavailableStore(database),
+            tmdb = TmdbClient(
+                TmdbClient.httpClient(
+                    readToken = "token",
+                    engine = MockEngine { request ->
+                        requestedPath = request.url.encodedPath
+                        withGenres = request.url.parameters["with_genres"].orEmpty()
+                        respond(
+                            content = """{"page":1,"results":[{"id":5,"title":"Blade Runner","release_date":"1982-06-25"}]}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    },
+                ),
+            ),
+        )
+
+        val found = assertIs<Outcome.Ok<List<TitleSummary>>>(
+            catalog.byGenres(
+                type = MediaType.MOVIE,
+                genreIds = listOf(28, 878),
+            ),
+        ).value
+
+        assertEquals("/3/discover/movie", requestedPath)
+        assertEquals("28,878", withGenres)
+        assertEquals(listOf("Blade Runner"), found.map { it.name })
     }
 }

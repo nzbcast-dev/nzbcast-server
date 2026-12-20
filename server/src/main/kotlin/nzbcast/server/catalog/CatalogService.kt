@@ -7,6 +7,7 @@ import nzbcast.server.library.MyListStore
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.ProgressStore
 import nzbcast.shared.EpisodeSummary
+import nzbcast.shared.Genre
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.MediaType
 import nzbcast.shared.Ratings
@@ -14,6 +15,7 @@ import kotlin.math.roundToInt
 import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import java.util.concurrent.ConcurrentHashMap
 
 /** omdb is null when no OMDb key is configured; titles then have no scores. */
 class CatalogService(
@@ -23,11 +25,48 @@ class CatalogService(
     private val myList: MyListStore,
     private val unavailable: UnavailableStore,
 ) {
+    private val genreCache = ConcurrentHashMap<MediaType, List<Genre>>()
+
     suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = tmdbCall {
         when (type) {
             MediaType.MOVIE -> tmdb.trendingMovies()
             MediaType.SHOW -> tmdb.trendingShows()
         }.toSummaries(endpointType = type)
+    }
+
+    suspend fun genres(type: MediaType? = null): Outcome<List<Genre>> = tmdbCall {
+        if (type != null) return@tmdbCall genresFor(type)
+        (genresFor(MediaType.MOVIE) + genresFor(MediaType.SHOW))
+            .distinctBy { it.id }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    suspend fun byGenres(
+        type: MediaType,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>> = tmdbCall {
+        if (genreIds.isEmpty()) return@tmdbCall emptyList()
+        when (type) {
+            MediaType.MOVIE -> tmdb.discoverMovies(genreIds)
+            MediaType.SHOW -> tmdb.discoverShows(genreIds)
+        }.toSummaries(endpointType = type)
+    }
+
+    private suspend fun genresFor(type: MediaType): List<Genre> {
+        genreCache[type]?.let { return it }
+        val loaded = when (type) {
+            MediaType.MOVIE -> tmdb.movieGenres()
+            MediaType.SHOW -> tmdb.showGenres()
+        }.genres
+            .map { genre ->
+                Genre(
+                    id = genre.id,
+                    name = genre.name,
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+        genreCache[type] = loaded
+        return loaded
     }
 
     suspend fun search(query: String): Outcome<List<TitleSummary>> = tmdbCall { tmdb.search(query).toSummaries() }

@@ -21,6 +21,7 @@ import nzbcast.server.playback.PlaybackService
 import nzbcast.server.sources.SourceService
 import nzbcast.server.sources.parseReleaseGroup
 import nzbcast.shared.EpisodeSummary
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
@@ -57,6 +58,16 @@ class ServerCore(
     override fun isSignedIn(token: String?): Boolean = access.isSignedIn(token)
 
     override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = catalog.trending(type)
+
+    override suspend fun genres(type: MediaType?): Outcome<List<Genre>> = catalog.genres(type)
+
+    override suspend fun byGenres(
+        type: MediaType,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>> = catalog.byGenres(
+        type = type,
+        genreIds = genreIds,
+    )
 
     override suspend fun search(query: String): Outcome<List<TitleSummary>> = catalog.search(query)
 
