@@ -175,5 +175,31 @@ class SourceServiceTest {
         )
     }
 
+    @Test
+    fun `a transient indexer failure on a non-anime episode is not cached as empty`() = runTest {
+        val show = """
+            {"id":42,"name":"Severance","original_language":"en","genres":[{"id":18,"name":"Drama"}],
+             "external_ids":{"tvdb_id":99},"seasons":[{"season_number":1,"name":"Season 1","episode_count":2}]}
+        """.trimIndent()
+        var indexerDown = true
+        val episode = PlayTarget.Episode(tmdbId = 42, season = 1, episode = 2)
+        val service = fakeSourceService { url ->
+            when {
+                url.isIndexer() -> if (indexerDown) null else newznabResults("Severance.S01E02.1080p.WEB-NTb")
+                url.encodedPath == "/3/tv/42" -> show
+                else -> null
+            }
+        }
+
+        service.warm(episode)
+        assertIs<Outcome.Unavailable>(service.sources(episode))
+
+        indexerDown = false
+        assertEquals(
+            expected = listOf("Severance.S01E02.1080p.WEB-NTb"),
+            actual = assertIs<Outcome.Ok<List<Source>>>(service.sources(episode)).value.map { it.releaseName },
+        )
+    }
+
     private fun Url.isIndexer() = encodedPath == "/api"
 }

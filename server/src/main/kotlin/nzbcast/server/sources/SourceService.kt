@@ -219,7 +219,11 @@ class SourceService(
                     }
                 }
             }
-            val byAbsoluteNumber = suspend { animeByAbsoluteNumber(show, target, release) }
+            val byAbsoluteNumber = if (show.isAnime && target.season >= 1) {
+                listOf(suspend { animeByAbsoluteNumber(show, target, release) })
+            } else {
+                emptyList()
+            }
             val rounds = (bySeason + byAbsoluteNumber).runTogether()
             rounds.forEach { round -> round.exceptionOrNull()?.let { println("Episode search failed: ${it.message}") } }
             mergeResults(rounds)
