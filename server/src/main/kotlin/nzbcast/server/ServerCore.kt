@@ -20,6 +20,7 @@ import nzbcast.server.playback.MediaProbe
 import nzbcast.server.playback.PlaybackService
 import nzbcast.server.sources.SourceService
 import nzbcast.server.sources.parseReleaseGroup
+import nzbcast.shared.AnimeFilter
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
@@ -28,6 +29,8 @@ import nzbcast.shared.PlayResult
 import nzbcast.shared.ProgressReport
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleList
+import nzbcast.shared.TitleOrder
 import nzbcast.shared.TitleSummary
 import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
@@ -65,19 +68,27 @@ class ServerCore(
     override suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
-        anime: Boolean,
-    ): Outcome<List<TitleSummary>> = catalog.byGenres(
+        anime: AnimeFilter,
+        order: TitleOrder,
+        count: Int,
+    ): Outcome<TitleList> = catalog.byGenres(
         type = type,
         genreIds = genreIds,
         anime = anime,
+        order = order,
+        count = count,
     )
 
     override suspend fun search(
         query: String,
+        type: MediaType?,
         genreIds: List<Int>,
-    ): Outcome<List<TitleSummary>> = catalog.search(
+        count: Int,
+    ): Outcome<TitleList> = catalog.search(
         query = query,
+        type = type,
         genreIds = genreIds,
+        count = count,
     )
 
     override suspend fun detail(

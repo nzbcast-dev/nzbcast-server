@@ -22,6 +22,14 @@ data class TitleDetail(
     val watched: Boolean = false,
     /** Japanese animation. */
     val anime: Boolean = false,
+    /** The age rating in the US, such as PG-13 or TV-MA; null when TMDB has none. */
+    val officialRating: String? = null,
+    /** The network a show airs on, or the company that made a movie. */
+    val studio: String? = null,
+    /** When a show's latest episode aired, as yyyy-MM-dd. */
+    val latestEpisodeDate: String? = null,
+    /** When the viewer last played any of it, in epoch milliseconds. */
+    val lastPlayedAt: Long? = null,
     /** "More like this": TMDB's recommendations for the title. */
     val similar: List<TitleSummary> = emptyList(),
 )

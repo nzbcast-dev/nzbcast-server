@@ -178,6 +178,7 @@ class TrendingTitlesTest {
                 name = "Sample Show 1",
                 year = 2021,
                 posterUrl = "https://image.tmdb.org/t/p/w342/1.jpg",
+                releaseDate = "2021-09-15",
             ),
             actual = titles.titles(TrendingList.SHOWS).first(),
         )

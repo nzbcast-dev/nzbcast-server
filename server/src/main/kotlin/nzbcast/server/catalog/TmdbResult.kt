@@ -19,6 +19,10 @@ data class TmdbResult(
     @SerialName("original_language") val originalLanguage: String? = null,
     @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
 ) {
+    /** The movie's or show's date; TMDB sends an empty one when it has none. */
+    val date: String?
+        get() = (releaseDate ?: firstAirDate)?.ifEmpty { null }
+
     val isAnime: Boolean
         get() = isAnime(
             originalLanguage = originalLanguage,

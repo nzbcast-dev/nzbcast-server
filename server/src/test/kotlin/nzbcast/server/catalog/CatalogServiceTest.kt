@@ -7,9 +7,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import nzbcast.api.Outcome
+import nzbcast.shared.AnimeFilter
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
-import nzbcast.shared.TitleSummary
+import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleList
 import nzbcast.shared.TrendingList
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
@@ -56,7 +58,7 @@ class CatalogServiceTest {
             ]}
         """.trimIndent()
 
-        val titles = assertIs<Outcome.Ok<List<TitleSummary>>>(service(body = body).search("x")).value
+        val titles = assertIs<Outcome.Ok<TitleList>>(service(body = body).search("x")).value.titles
 
         assertEquals(
             expected = listOf(MediaType.MOVIE, MediaType.SHOW),
@@ -81,7 +83,7 @@ class CatalogServiceTest {
 
         assertEquals(
             expected = listOf(1),
-            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(outcome).value.map { it.tmdbId },
+            actual = assertIs<Outcome.Ok<TitleList>>(outcome).value.titles.map { it.tmdbId },
         )
     }
 
@@ -102,17 +104,54 @@ class CatalogServiceTest {
         val withoutAnime = catalog.byGenres(
             type = MediaType.SHOW,
             genreIds = listOf(16),
-            anime = false,
+            anime = AnimeFilter.EXCLUDED,
         )
 
         assertEquals(
             expected = listOf(1, 2),
-            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(all).value.map { it.tmdbId },
+            actual = assertIs<Outcome.Ok<TitleList>>(all).value.titles.map { it.tmdbId },
         )
         assertEquals(
             expected = listOf(1),
-            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(withoutAnime).value.map { it.tmdbId },
+            actual = assertIs<Outcome.Ok<TitleList>>(withoutAnime).value.titles.map { it.tmdbId },
         )
+    }
+
+    @Test
+    fun `a title has its US age rating, studio, latest episode and length`() = runTest {
+        val movie = service(
+            body = """
+                {"id":1,"title":"Sample Movie","runtime":90,"production_companies":[{"name":"Sample Pictures"}],
+                 "release_dates":{"results":[
+                   {"iso_3166_1":"GB","release_dates":[{"certification":"15"}]},
+                   {"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"R"}]}
+                 ]}}
+            """.trimIndent(),
+        ).detail(
+            type = MediaType.MOVIE,
+            tmdbId = 1,
+        )
+        val show = service(
+            body = """
+                {"id":2,"name":"Sample Show","networks":[{"name":"Sample Network"}],
+                 "production_companies":[{"name":"Sample Pictures"}],
+                 "last_episode_to_air":{"season_number":1,"episode_number":2,"air_date":"2024-05-06","runtime":45},
+                 "content_ratings":{"results":[{"iso_3166_1":"US","rating":"TV-14"}]}}
+            """.trimIndent(),
+        ).detail(
+            type = MediaType.SHOW,
+            tmdbId = 2,
+        )
+
+        val movieDetail = assertIs<Outcome.Ok<TitleDetail>>(movie).value
+        assertEquals("R", movieDetail.officialRating)
+        assertEquals("Sample Pictures", movieDetail.studio)
+
+        val showDetail = assertIs<Outcome.Ok<TitleDetail>>(show).value
+        assertEquals("TV-14", showDetail.officialRating)
+        assertEquals("Sample Network", showDetail.studio)
+        assertEquals("2024-05-06", showDetail.latestEpisodeDate)
+        assertEquals(45, showDetail.runtimeMinutes)
     }
 
     @Test
@@ -224,15 +263,16 @@ class CatalogServiceTest {
             ),
         )
 
-        val found = assertIs<Outcome.Ok<List<TitleSummary>>>(
+        val found = assertIs<Outcome.Ok<TitleList>>(
             catalog.byGenres(
                 type = MediaType.MOVIE,
                 genreIds = listOf(28, 878),
             ),
-        ).value
+        ).value.titles
 
         assertEquals("/3/discover/movie", requestedPath)
         assertEquals("28,878", withGenres)
         assertEquals(listOf("Example Film"), found.map { it.name })
+        assertEquals(listOf<String?>("2020-06-25"), found.map { it.releaseDate })
     }
 }

@@ -25,7 +25,29 @@ data class TmdbDetail(
     @SerialName("vote_count") val voteCount: Int = 0,
     val recommendations: TmdbPage? = null,
     val images: TmdbImages? = null,
+    val networks: List<TmdbCompany> = emptyList(),
+    @SerialName("production_companies") val productionCompanies: List<TmdbCompany> = emptyList(),
+    @SerialName("release_dates") val releaseDates: TmdbReleaseDates? = null,
+    @SerialName("content_ratings") val contentRatings: TmdbContentRatings? = null,
 ) {
+    /** The movie's or show's date; TMDB sends an empty one when it has none. */
+    val date: String?
+        get() = (releaseDate ?: firstAirDate)?.ifEmpty { null }
+
+    /** The age rating in the US, whose ratings most titles have. */
+    val officialRating: String?
+        get() {
+            val movie = releaseDates?.results.orEmpty()
+                .filter { it.country == RATING_COUNTRY }
+                .flatMap { it.releases }
+                .map { it.certification }
+            val show = contentRatings?.results.orEmpty()
+                .filter { it.country == RATING_COUNTRY }
+                .map { it.rating }
+
+            return (movie + show).firstOrNull { it.isNotEmpty() }
+        }
+
     val isAnime: Boolean
         get() = isAnime(
             originalLanguage = originalLanguage,
@@ -39,4 +61,5 @@ internal fun isAnime(
     genreIds: List<Int>,
 ): Boolean = originalLanguage == LANGUAGE_JAPANESE && ANIMATION_GENRE_ID in genreIds
 
-private const val LANGUAGE_JAPANESE = "ja"
+internal const val LANGUAGE_JAPANESE = "ja"
+private const val RATING_COUNTRY = "US"

@@ -1,5 +1,6 @@
 package nzbcast.api
 
+import nzbcast.shared.AnimeFilter
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
@@ -9,9 +10,14 @@ import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleList
+import nzbcast.shared.TitleOrder
 import nzbcast.shared.TitleSummary
 import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
+
+/** One page of TMDB's. */
+const val DEFAULT_TITLE_COUNT = 20
 
 /**
  * What the server does for a frontend: titles from TMDB, the viewer's progress and My List, and playing a title
@@ -24,18 +30,25 @@ interface NzbCore {
     /** TMDB genres for [type], or the combined movie and TV genre list when null. */
     suspend fun genres(type: MediaType? = null): Outcome<List<Genre>>
 
-    /** Popular movies or shows matching every TMDB genre id in [genreIds], without anime unless [anime]. */
+    /** Movies or shows matching every TMDB genre id in [genreIds]: the first [count], or a few more, in [order]. */
     suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
-        anime: Boolean = true,
-    ): Outcome<List<TitleSummary>>
+        anime: AnimeFilter = AnimeFilter.INCLUDED,
+        order: TitleOrder = TitleOrder(),
+        count: Int = DEFAULT_TITLE_COUNT,
+    ): Outcome<TitleList>
 
-    /** Movies and shows matching [query], and every TMDB genre id in [genreIds]. */
+    /**
+     * Titles matching [query] and every TMDB genre id in [genreIds], best match first: the first [count], or a few
+     * more. Movies and shows both when [type] is null.
+     */
     suspend fun search(
         query: String,
+        type: MediaType? = null,
         genreIds: List<Int> = emptyList(),
-    ): Outcome<List<TitleSummary>>
+        count: Int = DEFAULT_TITLE_COUNT,
+    ): Outcome<TitleList>
 
     /** A title with its seasons, recommendations, ratings, resume point and marks. */
     suspend fun detail(

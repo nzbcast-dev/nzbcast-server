@@ -87,9 +87,10 @@ class LibraryStoresTest {
                 1 to EpisodeProgress(
                     watchedFraction = 0.3,
                     positionSeconds = 300.0,
+                    lastPlayedAt = 0,
                 ),
             ),
-            actual = library.episodeProgress(showId = 7, season = 1),
+            actual = library.episodeProgress(showId = 7, season = 1).mapValues { it.value.copy(lastPlayedAt = 0) },
         )
     }
 
@@ -108,6 +109,18 @@ class LibraryStoresTest {
         watch(season = 2, episode = 10, positionSeconds = 990.0)
 
         assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
+    }
+
+    @Test
+    fun `a title was last played when any of it was`() = runTest {
+        assertNull(library.lastPlayedAt(type = MediaType.SHOW, tmdbId = 7))
+
+        val before = System.currentTimeMillis()
+        watch(season = 1, episode = 1, positionSeconds = 300.0)
+
+        val lastPlayedAt = library.lastPlayedAt(type = MediaType.SHOW, tmdbId = 7)
+        assertTrue(lastPlayedAt != null && lastPlayedAt >= before)
+        assertEquals(lastPlayedAt, library.episodeProgress(showId = 7, season = 1)[1]?.lastPlayedAt)
     }
 
     @Test
@@ -136,9 +149,10 @@ class LibraryStoresTest {
                 1 to EpisodeProgress(
                     watchedFraction = 1.0,
                     positionSeconds = 0.0,
+                    lastPlayedAt = 0,
                 ),
             ),
-            actual = library.episodeProgress(showId = 7, season = 1),
+            actual = library.episodeProgress(showId = 7, season = 1).mapValues { it.value.copy(lastPlayedAt = 0) },
         )
         assertEquals(
             expected = PlayTarget.Episode(tmdbId = 7, season = 1, episode = 2),

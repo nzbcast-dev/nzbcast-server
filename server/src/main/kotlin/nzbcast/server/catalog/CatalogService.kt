@@ -1,12 +1,14 @@
 package nzbcast.server.catalog
 
 import kotlinx.coroutines.CancellationException
+import nzbcast.api.DEFAULT_TITLE_COUNT
 import nzbcast.api.Outcome
 import nzbcast.server.library.EpisodeProgress
 import nzbcast.server.UpstreamService
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.ProgressStore
+import nzbcast.shared.AnimeFilter
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.Genre
 import nzbcast.shared.SeriesWatchedChange
@@ -15,6 +17,8 @@ import nzbcast.shared.Ratings
 import kotlin.math.roundToInt
 import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleList
+import nzbcast.shared.TitleOrder
 import nzbcast.shared.TitleSummary
 import nzbcast.shared.TrendingList
 import java.util.concurrent.ConcurrentHashMap
@@ -32,6 +36,7 @@ class CatalogService(
         sources = TrendingSource.ALL,
     ),
 ) {
+    private val titleLists = TitleListCache()
     private val genreCache = ConcurrentHashMap<MediaType, List<Genre>>()
 
     suspend fun trending(list: TrendingList): Outcome<List<TitleSummary>> = tmdbCall { trendingTitles.titles(list) }
@@ -46,16 +51,29 @@ class CatalogService(
     suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
-        anime: Boolean = true,
-    ): Outcome<List<TitleSummary>> = tmdbCall {
-        if (genreIds.isEmpty()) return@tmdbCall emptyList()
+        anime: AnimeFilter = AnimeFilter.INCLUDED,
+        order: TitleOrder = TitleOrder(),
+        count: Int = DEFAULT_TITLE_COUNT,
+    ): Outcome<TitleList> = tmdbCall {
+        if (genreIds.isEmpty()) return@tmdbCall NO_TITLES
 
-        val page = when (type) {
-            MediaType.MOVIE -> tmdb.discoverMovies(genreIds)
-            MediaType.SHOW -> tmdb.discoverShows(genreIds)
-        }
-
-        page.copy(results = page.results.filter { anime || !it.isAnime }).toSummaries(endpointType = type)
+        titleLists.load(
+            key = listOf(type, genreIds, anime, order),
+            count = count,
+            readPage = { page ->
+                tmdb.discover(
+                    type = type,
+                    genreIds = genreIds,
+                    animeOnly = anime == AnimeFilter.ONLY,
+                    order = order,
+                    page = page,
+                )
+            },
+            titlesOf = { page ->
+                page.copy(results = page.results.filter { anime != AnimeFilter.EXCLUDED || !it.isAnime })
+                    .toSummaries(endpointType = type)
+            },
+        )
     }
 
     private suspend fun genresFor(type: MediaType): List<Genre> {
@@ -77,11 +95,27 @@ class CatalogService(
 
     suspend fun search(
         query: String,
+        type: MediaType? = null,
         genreIds: List<Int> = emptyList(),
-    ): Outcome<List<TitleSummary>> = tmdbCall {
-        val page = tmdb.search(query)
-
-        page.copy(results = page.results.filter { it.genreIds.containsAll(genreIds) }).toSummaries()
+        count: Int = DEFAULT_TITLE_COUNT,
+    ): Outcome<TitleList> = tmdbCall {
+        titleLists.load(
+            key = listOf(query, type, genreIds),
+            count = count,
+            // TMDB cannot search within a genre, so few results on a page may match.
+            maxPages = if (genreIds.isEmpty()) TMDB_MAX_PAGES else MAX_GENRE_SEARCH_PAGES,
+            readPage = { page ->
+                tmdb.search(
+                    query = query,
+                    type = type,
+                    page = page,
+                )
+            },
+            titlesOf = { page ->
+                page.copy(results = page.results.filter { it.genreIds.containsAll(genreIds) })
+                    .toSummaries(endpointType = type)
+            },
+        )
     }
 
     suspend fun episodes(
@@ -129,6 +163,10 @@ class CatalogService(
                 type = type,
                 tmdbId = tmdbId,
                 seasons = titleDetail.seasons,
+            ),
+            lastPlayedAt = progress.lastPlayedAt(
+                type = type,
+                tmdbId = tmdbId,
             ),
             unavailable = type == MediaType.MOVIE && unavailable.isMovieUnavailable(tmdbId),
             watched = when (type) {
@@ -197,10 +235,18 @@ internal fun TmdbPage.toSummaries(endpointType: MediaType? = null): List<TitleSu
         tmdbId = result.id,
         type = type,
         name = result.title ?: result.name ?: return@mapNotNull null,
-        year = (result.releaseDate ?: result.firstAirDate)?.take(4)?.toIntOrNull(),
+        year = result.date?.take(4)?.toIntOrNull(),
         posterUrl = result.posterPath?.let { "$POSTER_BASE_URL$it" },
+        releaseDate = result.date,
     )
 }
+
+private const val MAX_GENRE_SEARCH_PAGES = 10
+
+private val NO_TITLES = TitleList(
+    titles = emptyList(),
+    total = 0,
+)
 
 private const val MIN_TMDB_VOTES = 50
 
@@ -215,13 +261,17 @@ internal fun TmdbDetail.toTitleDetail(
         tmdbId = id,
         type = type,
         name = title ?: name.orEmpty(),
-        year = (releaseDate ?: firstAirDate)?.take(4)?.toIntOrNull(),
+        year = date?.take(4)?.toIntOrNull(),
         posterUrl = posterPath?.let { "$POSTER_BASE_URL$it" },
+        releaseDate = date,
     ),
     overview = overview,
-    runtimeMinutes = runtime ?: episodeRunTime.firstOrNull(),
+    runtimeMinutes = runtime ?: episodeRunTime.firstOrNull() ?: lastEpisodeToAir?.runtime,
     genres = genres.map { it.name },
     anime = isAnime,
+    officialRating = officialRating,
+    studio = (networks + productionCompanies).firstOrNull()?.name,
+    latestEpisodeDate = lastEpisodeToAir?.airDate,
     backdropUrl = backdropPath?.let { "$BACKDROP_BASE_URL$it" },
     logoUrl = images?.logoPath()?.let { "$LOGO_BASE_URL$it" },
     imdbId = externalIds?.imdbId,
@@ -247,6 +297,7 @@ private fun List<EpisodeSummary>.withProgress(progress: Map<Int, EpisodeProgress
     episode.copy(
         watchedFraction = watched.watchedFraction,
         positionSeconds = watched.positionSeconds,
+        lastPlayedAt = watched.lastPlayedAt,
     )
 }
 

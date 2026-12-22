@@ -25,12 +25,15 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import nzbcast.server.logs.redactedMessage
 import nzbcast.shared.MediaType
+import nzbcast.shared.TitleOrder
+import nzbcast.shared.TitleSort
 import java.io.Closeable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Fetched with a title's detail in the same call: the IMDb id for ratings, and titles for "More like this". */
-private const val DETAIL_EXTRAS = "external_ids,recommendations,images"
+/** Fetched with a title's detail in the same call: the IMDb id for ratings, titles for "More like this", and
+ * age ratings (release_dates holds a movie's, content_ratings a show's). */
+private const val DETAIL_EXTRAS = "external_ids,recommendations,images,release_dates,content_ratings"
 
 class TmdbClient(private val http: HttpClient) : Closeable {
     /** This week's trending titles worldwide, 20 to a page. */
@@ -53,19 +56,53 @@ class TmdbClient(private val http: HttpClient) : Closeable {
 
     suspend fun showGenres(): TmdbGenreList = http.get("genre/tv/list").body()
 
-    suspend fun discoverMovies(genreIds: List<Int>): TmdbPage = http.get("discover/movie") {
-        discoverParameters(genreIds)
+    /** Movies or shows in every one of [genreIds], 20 to a page. */
+    suspend fun discover(
+        type: MediaType,
+        genreIds: List<Int>,
+        animeOnly: Boolean,
+        order: TitleOrder,
+        page: Int,
+    ): TmdbPage = http.get("discover/${type.path}") {
+        val genres = if (animeOnly) (genreIds + ANIMATION_GENRE_ID).distinct() else genreIds
+        val direction = if (order.ascending) SORT_ASCENDING else SORT_DESCENDING
+
+        parameter(
+            key = PARAM_WITH_GENRES,
+            value = genres.joinToString(separator = ","),
+        )
+        parameter(
+            key = PARAM_SORT_BY,
+            value = "${order.sort.field(type)}.$direction",
+        )
+        parameter(
+            key = PARAM_PAGE,
+            value = page,
+        )
+        // Null leaves a parameter out.
+        parameter(
+            key = PARAM_MIN_VOTES,
+            value = order.sort.minVotes,
+        )
+        parameter(
+            key = PARAM_ORIGINAL_LANGUAGE,
+            value = LANGUAGE_JAPANESE.takeIf { animeOnly },
+        )
     }.body()
 
-    suspend fun discoverShows(genreIds: List<Int>): TmdbPage = http.get("discover/tv") {
-        discoverParameters(genreIds)
-    }.body()
-
-
-    suspend fun search(query: String): TmdbPage = http.get("search/multi") {
+    /** Titles matching [query], 20 to a page; people are among them when [type] is null. */
+    suspend fun search(
+        query: String,
+        type: MediaType?,
+        page: Int,
+    ): TmdbPage = http.get("search/${type?.path ?: SEARCH_ALL}") {
         parameter(
             key = PARAM_QUERY,
             value = query,
+        )
+        parameter(
+            key = PARAM_PAGE,
+            value = page,
         )
     }.body()
 
@@ -98,7 +135,7 @@ class TmdbClient(private val http: HttpClient) : Closeable {
             readToken: String,
             timeout: Duration = VERIFY_TIMEOUT,
         ): ConnectionCheck = try {
-            val (status, body) = withContext(http.engine.dispatcher) {
+            val [status, body] = withContext(http.engine.dispatcher) {
                 withTimeout(timeout) {
                     try {
                         val response = http.get(AUTH_URL) {
@@ -153,7 +190,11 @@ private const val INCLUDE_IMAGE_LANGUAGES = "en,null"
 private const val PARAM_PAGE = "page"
 private const val PARAM_WITH_GENRES = "with_genres"
 private const val PARAM_SORT_BY = "sort_by"
-private const val SORT_POPULARITY_DESC = "popularity.desc"
+private const val SORT_ASCENDING = "asc"
+private const val SORT_DESCENDING = "desc"
+private const val PARAM_MIN_VOTES = "vote_count.gte"
+private const val PARAM_ORIGINAL_LANGUAGE = "with_original_language"
+private const val SEARCH_ALL = "multi"
 
 private val MediaType.path: String
     get() = when (this) {
@@ -161,16 +202,22 @@ private val MediaType.path: String
         MediaType.SHOW -> TMDB_MEDIA_TYPE_TV
     }
 
-private fun HttpRequestBuilder.discoverParameters(genreIds: List<Int>) {
-    parameter(
-        key = PARAM_WITH_GENRES,
-        value = genreIds.joinToString(separator = ","),
-    )
-    parameter(
-        key = PARAM_SORT_BY,
-        value = SORT_POPULARITY_DESC,
-    )
+private fun TitleSort.field(type: MediaType): String = when (this) {
+    TitleSort.POPULARITY -> "popularity"
+    TitleSort.RATING -> "vote_average"
+    TitleSort.RELEASE_DATE -> when (type) {
+        MediaType.MOVIE -> "primary_release_date"
+        MediaType.SHOW -> "first_air_date"
+    }
 }
+
+/** Votes a title needs to be listed; without them, the ends of these orders are titles hardly anyone has seen. */
+private val TitleSort.minVotes: Int?
+    get() = when (this) {
+        TitleSort.POPULARITY -> null
+        TitleSort.RELEASE_DATE -> 10
+        TitleSort.RATING -> 200
+    }
 
 private fun HttpRequestBuilder.detailExtras() {
     parameter(

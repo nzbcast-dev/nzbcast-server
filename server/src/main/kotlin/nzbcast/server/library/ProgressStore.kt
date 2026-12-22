@@ -194,6 +194,17 @@ class ProgressStore(private val database: Database) {
         return nextEpisode(episode, seasons)?.let { ResumePoint(it, positionSeconds = 0.0) }
     }
 
+    /** When any of the title was last played or marked watched, in epoch milliseconds; null when none of it was. */
+    suspend fun lastPlayedAt(
+        type: MediaType,
+        tmdbId: Int,
+    ): Long? = database.query {
+        titleProgress(
+            type = type,
+            tmdbId = tmdbId,
+        ).maxOfOrNull { it[ProgressTable.updatedAt] }
+    }
+
     /** Progress per episode number in one season. */
     suspend fun episodeProgress(
         showId: Int,
@@ -211,6 +222,7 @@ class ProgressStore(private val database: Database) {
                         else -> 0.0
                     },
                     positionSeconds = position,
+                    lastPlayedAt = row[ProgressTable.updatedAt],
                 )
             }
     }
