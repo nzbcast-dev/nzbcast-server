@@ -29,6 +29,7 @@ import nzbcast.shared.ProgressReport
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
 import java.time.Duration
 import java.time.Instant
@@ -57,7 +58,7 @@ class ServerCore(
 
     override fun isSignedIn(token: String?): Boolean = access.isSignedIn(token)
 
-    override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = catalog.trending(type)
+    override suspend fun trending(list: TrendingList): Outcome<List<TitleSummary>> = catalog.trending(list)
 
     override suspend fun genres(type: MediaType?): Outcome<List<Genre>> = catalog.genres(type)
 

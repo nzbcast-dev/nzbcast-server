@@ -16,6 +16,7 @@ import kotlin.math.roundToInt
 import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import java.util.concurrent.ConcurrentHashMap
 
 /** omdb is null when no OMDb key is configured; titles then have no scores. */
@@ -33,7 +34,7 @@ class CatalogService(
 ) {
     private val genreCache = ConcurrentHashMap<MediaType, List<Genre>>()
 
-    suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = tmdbCall { trendingTitles.titles(type) }
+    suspend fun trending(list: TrendingList): Outcome<List<TitleSummary>> = tmdbCall { trendingTitles.titles(list) }
 
     suspend fun genres(type: MediaType? = null): Outcome<List<Genre>> = tmdbCall {
         if (type != null) return@tmdbCall genresFor(type)

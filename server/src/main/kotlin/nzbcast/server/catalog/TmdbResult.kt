@@ -16,4 +16,12 @@ data class TmdbResult(
     @SerialName("release_date") val releaseDate: String? = null,
     @SerialName("first_air_date") val firstAirDate: String? = null,
     @SerialName("poster_path") val posterPath: String? = null,
-)
+    @SerialName("original_language") val originalLanguage: String? = null,
+    @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
+) {
+    val isAnime: Boolean
+        get() = isAnime(
+            originalLanguage = originalLanguage,
+            genreIds = genreIds,
+        )
+}

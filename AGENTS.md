@@ -32,7 +32,8 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   a second each, and requests naming an unknown host (`NZBCAST_HOSTNAMES` adds more) are refused.
 - `catalog/`: TMDB (metadata, recommendations, genres, discover) and optional OMDb (Rotten Tomatoes) lookups.
   `TrendingTitles` is TMDB's worldwide trending list cut to what the chosen `TrendingSource`s (major streaming
-  services, and movies to rent or buy) offer in the `Region` setting. `PlayabilityCheck` (in `playback/`) opens a release
+  services, and movies to rent or buy) offer in the `Region` setting. Anime is a list of its own (`TrendingList`), apart from other shows, from four fixed
+  services. `PlayabilityCheck` (in `playback/`) opens a release
   of each once a day (weekly for those that play), and those that do not play are left out.
 - `sources/`: Newznab search across every configured indexer, merged into one list, release parsing and ranking,
   per-series release group clamping, max video quality, and language preferences.

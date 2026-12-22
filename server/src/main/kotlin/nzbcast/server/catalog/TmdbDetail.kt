@@ -27,5 +27,16 @@ data class TmdbDetail(
     val images: TmdbImages? = null,
 ) {
     val isAnime: Boolean
-        get() = originalLanguage == "ja" && genres.any { it.id == ANIMATION_GENRE_ID }
+        get() = isAnime(
+            originalLanguage = originalLanguage,
+            genreIds = genres.map { it.id },
+        )
 }
+
+/** Japanese animation. */
+internal fun isAnime(
+    originalLanguage: String?,
+    genreIds: List<Int>,
+): Boolean = originalLanguage == LANGUAGE_JAPANESE && ANIMATION_GENRE_ID in genreIds
+
+private const val LANGUAGE_JAPANESE = "ja"

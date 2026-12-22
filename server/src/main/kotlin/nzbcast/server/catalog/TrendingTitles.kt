@@ -8,19 +8,34 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import java.time.Duration
 import java.time.Instant
 
 private const val MAX_TITLES = 20
 
-/** TMDB pages of 20 read, at most, to find [MAX_TITLES] in the region. */
-private const val MAX_PAGES = 5
+/** TMDB pages of 20 read, at most, to find [MAX_TITLES] in the region. Few trending shows are anime. */
+private val TrendingList.maxPages: Int
+    get() = when (this) {
+        TrendingList.MOVIES,
+        TrendingList.SHOWS -> 5
+        TrendingList.ANIME -> 15
+    }
+
+/** Crunchyroll, on its own and as an Amazon channel. */
+private val CRUNCHYROLL_PROVIDER_IDS = setOf(283, 1968)
+
+/** The services whose anime is listed, whatever the settings say: Crunchyroll, Netflix, Hulu and Prime Video. */
+private val ANIME_PROVIDER_IDS = CRUNCHYROLL_PROVIDER_IDS +
+    TrendingSource.NETFLIX.providerIds +
+    TrendingSource.HULU.providerIds +
+    TrendingSource.PRIME_VIDEO.providerIds
 
 private val CACHE_TTL: Duration = Duration.ofHours(1)
 
 /**
- * TMDB's trending titles that one of [sources] offers in [region]. TMDB's own list is worldwide, so it has titles never
- * released in the region. Titles in [hidden], found not to play, are left out too.
+ * TMDB's trending titles that one of [sources] offers in [region]; for anime, one of its own services. TMDB's own list
+ * is worldwide, so it has titles never released in the region. Titles in [hidden], found not to play, are left out too.
  */
 class TrendingTitles(
     private val tmdb: TmdbClient,
@@ -31,7 +46,7 @@ class TrendingTitles(
 ) {
     private val providerIds = sources.flatMap { it.providerIds }.toSet()
     private val salesCount = TrendingSource.RENT_OR_BUY in sources
-    private val lists = MediaType.entries.associateWith { CachedList() }
+    private val lists = TrendingList.entries.associateWith { CachedList() }
 
     /** The titles offered in the region from the first [pagesRead] pages, in trending order. */
     private class CachedList {
@@ -54,59 +69,68 @@ class TrendingTitles(
         val watchable: Boolean?,
     )
 
-    suspend fun titles(type: MediaType): List<TitleSummary> {
-        val hiddenIds = hidden(type)
+    suspend fun titles(list: TrendingList): List<TitleSummary> {
+        val hiddenIds = hidden(list.type)
         return load(
-            type = type,
+            list = list,
             hiddenIds = hiddenIds,
         ).filter { it.tmdbId !in hiddenIds }.take(MAX_TITLES)
     }
 
     /** The titles [titles] lists or would list if they played: hidden ones have to be tested again to return. */
-    suspend fun candidates(type: MediaType): List<TitleSummary> {
-        val shown = titles(type).map { it.tmdbId }.toSet()
+    suspend fun candidates(list: TrendingList): List<TitleSummary> {
+        val shown = titles(list).map { it.tmdbId }.toSet()
         val offered = load(
-            type = type,
-            hiddenIds = hidden(type),
+            list = list,
+            hiddenIds = hidden(list.type),
         )
         return offered.take(offered.indexOfLast { it.tmdbId in shown } + 1)
     }
 
     /** Reads pages until [MAX_TITLES] offered titles are not in [hiddenIds], keeping what was read for [CACHE_TTL]. */
     private suspend fun load(
-        type: MediaType,
+        list: TrendingList,
         hiddenIds: Set<Int>,
     ): List<TitleSummary> {
-        val list = lists.getValue(type)
+        val cached = lists.getValue(list)
 
         // Held while loading, so requests that arrive together share one load.
-        return list.lock.withLock {
-            if (clock() >= list.freshUntil) {
-                list.reset()
-                list.freshUntil = clock() + CACHE_TTL
+        return cached.lock.withLock {
+            if (clock() >= cached.freshUntil) {
+                cached.reset()
+                cached.freshUntil = clock() + CACHE_TTL
             }
 
             try {
-                while (list.pagesRead < MAX_PAGES && list.offered.count { it.tmdbId !in hiddenIds } < MAX_TITLES) {
-                    list.readPage(type)
+                while (
+                    cached.pagesRead < list.maxPages &&
+                    cached.offered.count { it.tmdbId !in hiddenIds } < MAX_TITLES
+                ) {
+                    cached.readPage(list)
                 }
             } catch (exception: Exception) {
-                list.freshUntil = Instant.MIN
+                cached.freshUntil = Instant.MIN
                 throw exception
             }
 
-            list.offered.toList()
+            cached.offered.toList()
         }
     }
 
-    private suspend fun CachedList.readPage(type: MediaType) {
-        // A title can move to the next page between requests.
-        val titles = tmdb.trending(
-            type = type,
+    private suspend fun CachedList.readPage(list: TrendingList) {
+        val page = tmdb.trending(
+            type = list.type,
             page = pagesRead + 1,
-        ).toSummaries(endpointType = type).filter { seen.add(it.tmdbId) }
+        )
+        // A title can move to the next page between requests.
+        val titles = page.copy(results = page.results.filter { it.belongsIn(list) })
+            .toSummaries(endpointType = list.type)
+            .filter { seen.add(it.tmdbId) }
 
-        val checked = check(titles)
+        val checked = check(
+            list = list,
+            titles = titles,
+        )
         offered += checked.filter { it.watchable != false }.map { it.title }
         pagesRead++
 
@@ -114,27 +138,43 @@ class TrendingTitles(
         if (checked.any { it.watchable == null }) freshUntil = Instant.MIN
     }
 
-    private suspend fun check(titles: List<TitleSummary>): List<Checked> = coroutineScope {
+    private fun TmdbResult.belongsIn(list: TrendingList): Boolean = when (list) {
+        TrendingList.MOVIES -> true
+        TrendingList.SHOWS -> !isAnime
+        TrendingList.ANIME -> isAnime
+    }
+
+    private suspend fun check(
+        list: TrendingList,
+        titles: List<TitleSummary>,
+    ): List<Checked> = coroutineScope {
         titles.map { title ->
             async {
                 Checked(
                     title = title,
-                    watchable = isWatchable(title),
+                    watchable = isWatchable(
+                        list = list,
+                        title = title,
+                    ),
                 )
             }
         }.awaitAll()
     }
 
-    private suspend fun isWatchable(title: TitleSummary): Boolean? = try {
+    private suspend fun isWatchable(
+        list: TrendingList,
+        title: TitleSummary,
+    ): Boolean? = try {
         val providers = tmdb.watchProviders(
             type = title.type,
             id = title.tmdbId,
         )
         val offers = providers.results[region.code]
+        val wantedIds = if (list == TrendingList.ANIME) ANIME_PROVIDER_IDS else providerIds
         when {
             offers == null -> false
-            offers.streamingIds.any { it in providerIds } -> true
-            else -> salesCount && title.type == MediaType.MOVIE && offers.forSale
+            offers.streamingIds.any { it in wantedIds } -> true
+            else -> salesCount && list == TrendingList.MOVIES && offers.forSale
         }
     } catch (exception: CancellationException) {
         throw exception

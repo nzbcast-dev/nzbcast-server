@@ -10,6 +10,7 @@ import nzbcast.shared.ProgressReport
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
 
 /**
@@ -17,8 +18,8 @@ import nzbcast.shared.WatchedChange
  * from Usenet. Calls to TMDB return [Outcome.Unavailable] when it cannot be reached.
  */
 interface NzbCore {
-    /** This week's trending movies or shows. */
-    suspend fun trending(type: MediaType): Outcome<List<TitleSummary>>
+    /** This week's trending titles in [list]. */
+    suspend fun trending(list: TrendingList): Outcome<List<TitleSummary>>
 
     /** TMDB genres for [type], or the combined movie and TV genre list when null. */
     suspend fun genres(type: MediaType? = null): Outcome<List<Genre>>

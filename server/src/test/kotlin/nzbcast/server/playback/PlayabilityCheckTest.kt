@@ -10,6 +10,7 @@ import nzbcast.server.sources.fakeEngine
 import nzbcast.server.sources.testDatabase
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
+import nzbcast.shared.TrendingList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
@@ -49,7 +50,7 @@ class PlayabilityCheckTest {
     private val tested = mutableListOf<PlayTarget>()
 
     private suspend fun checkAll(
-        type: MediaType,
+        list: TrendingList,
         answer: (PlayTarget) -> Playability,
     ) {
         tested.clear()
@@ -61,10 +62,10 @@ class PlayabilityCheckTest {
                 tested += target
                 answer(target)
             },
-        ).checkAll(type)
+        ).checkAll(list)
     }
 
-    private suspend fun shown(type: MediaType) = trending.titles(type).map { it.tmdbId }
+    private suspend fun shown(list: TrendingList) = trending.titles(list).map { it.tmdbId }
 
     private fun failing(vararg ids: Int): (PlayTarget) -> Playability = { target ->
         if ((target as PlayTarget.Movie).tmdbId in ids) Playability.NOTHING_PLAYS else Playability.PLAYS
@@ -72,11 +73,11 @@ class PlayabilityCheckTest {
 
     @Test
     fun `titles that do not play give way to the next ones, which are tested too`() = runTest {
-        checkAll(MediaType.MOVIE, failing(1, 5, 21))
+        checkAll(TrendingList.MOVIES, failing(1, 5, 21))
 
         assertEquals(
             expected = (1..23).toList() - setOf(1, 5, 21),
-            actual = shown(MediaType.MOVIE),
+            actual = shown(TrendingList.MOVIES),
         )
         assertEquals<List<PlayTarget>>(
             expected = (1..23).map { PlayTarget.Movie(it) },
@@ -86,30 +87,30 @@ class PlayabilityCheckTest {
 
     @Test
     fun `failures are tested again after a day and playing titles after a week`() = runTest {
-        checkAll(MediaType.MOVIE, failing(1))
+        checkAll(TrendingList.MOVIES, failing(1))
 
         now += 1.days.inWholeMilliseconds
-        checkAll(MediaType.MOVIE, failing())
+        checkAll(TrendingList.MOVIES, failing())
         assertEquals(listOf<PlayTarget>(PlayTarget.Movie(1)), tested)
-        assertEquals((1..20).toList(), shown(MediaType.MOVIE))
+        assertEquals((1..20).toList(), shown(TrendingList.MOVIES))
 
         now += 6.days.inWholeMilliseconds
-        checkAll(MediaType.MOVIE, failing())
+        checkAll(TrendingList.MOVIES, failing())
         assertEquals<List<PlayTarget>>((2..20).map { PlayTarget.Movie(it) }, tested)
     }
 
     @Test
     fun `an unreachable service neither hides a title nor brings one back`() = runTest {
-        checkAll(MediaType.MOVIE, failing(1))
+        checkAll(TrendingList.MOVIES, failing(1))
         now += 7.days.inWholeMilliseconds
-        checkAll(MediaType.MOVIE) { Playability.UNKNOWN }
+        checkAll(TrendingList.MOVIES) { Playability.UNKNOWN }
 
-        assertEquals((2..21).toList(), shown(MediaType.MOVIE))
+        assertEquals((2..21).toList(), shown(TrendingList.MOVIES))
     }
 
     @Test
     fun `a show plays when its latest episode or its first does`() = runTest {
-        checkAll(MediaType.SHOW) { target ->
+        checkAll(TrendingList.SHOWS) { target ->
             val episode = target as PlayTarget.Episode
             when {
                 episode.tmdbId == 1 -> Playability.NOTHING_PLAYS
@@ -120,7 +121,7 @@ class PlayabilityCheckTest {
 
         assertEquals(
             expected = (2..21).toList(),
-            actual = shown(MediaType.SHOW),
+            actual = shown(TrendingList.SHOWS),
         )
         assertEquals(
             expected = listOf(2 to 3, 1 to 1),
@@ -132,7 +133,7 @@ class PlayabilityCheckTest {
 
     @Test
     fun `new settings give failures another chance`() = runTest {
-        checkAll(MediaType.MOVIE, failing(1))
+        checkAll(TrendingList.MOVIES, failing(1))
 
         val afterSettings = PlayabilityStore(
             database = database,

@@ -9,6 +9,7 @@ import nzbcast.server.logs.redactedMessage
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
@@ -30,18 +31,18 @@ class PlayabilityCheck(
     suspend fun run() {
         delay(START_DELAY)
         while (true) {
-            MediaType.entries.forEach { type -> logFailure("trending") { checkAll(type) } }
+            TrendingList.entries.forEach { list -> logFailure("trending") { checkAll(list) } }
             delay(ROUND_INTERVAL)
         }
     }
 
-    /** Checks every title of [type] that is due, including those that move up as others are left out. */
-    internal suspend fun checkAll(type: MediaType) {
+    /** Checks every title in [list] that is due, including those that move up as others are left out. */
+    internal suspend fun checkAll(list: TrendingList) {
         val checked = mutableSetOf<Int>()
 
         while (true) {
-            val recent = store.recentlyChecked(type)
-            val title = trending.candidates(type)
+            val recent = store.recentlyChecked(list.type)
+            val title = trending.candidates(list)
                 .firstOrNull { it.tmdbId !in recent && it.tmdbId !in checked }
                 ?: return
             checked += title.tmdbId
@@ -52,7 +53,7 @@ class PlayabilityCheck(
             // Unknown keeps the last answer.
             if (playability != Playability.UNKNOWN) {
                 store.record(
-                    type = type,
+                    type = list.type,
                     tmdbId = title.tmdbId,
                     plays = playability == Playability.PLAYS,
                 )

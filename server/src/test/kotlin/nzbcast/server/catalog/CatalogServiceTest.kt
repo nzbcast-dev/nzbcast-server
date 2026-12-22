@@ -10,6 +10,7 @@ import nzbcast.api.Outcome
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.UnavailableStore
@@ -68,7 +69,7 @@ class CatalogServiceTest {
         val outcome = service(
             status = HttpStatusCode.Unauthorized,
             body = """{"status_message":"Invalid API key"}""",
-        ).trending(MediaType.SHOW)
+        ).trending(TrendingList.SHOWS)
 
         assertIs<Outcome.Unavailable>(outcome)
     }
