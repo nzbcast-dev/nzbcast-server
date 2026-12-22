@@ -94,10 +94,6 @@ NZBCAST_HOSTNAMES=...         # optional, extra allowed Host headers (comma- or 
 `library.db` stores watch progress, My List, and failed releases. `secret.key` signs client auth tokens; delete it to
 sign every app out.
 
-## Documentation
-
-[AGENTS.md](AGENTS.md) maps the codebase.
-
 ## Disclaimer
 
 NzbCast doesn't host, index, or provide any content. It searches the indexers you configure and streams from the Usenet
