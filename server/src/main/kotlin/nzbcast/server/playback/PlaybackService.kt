@@ -16,6 +16,7 @@ import io.github.carterhudson.usenet.DeadReason
 import io.github.carterhudson.usenet.Nzb
 import io.github.carterhudson.usenet.OpenResult
 import io.github.carterhudson.usenet.UsenetClient
+import io.github.carterhudson.usenet.UsenetFile
 import io.github.carterhudson.usenet.ktor.StreamRegistry
 import nzbcast.shared.PlayRequest
 import nzbcast.server.UpstreamService
@@ -30,6 +31,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val MAX_ATTEMPTS = 20
+
+/** Releases [PlaybackService.check] opens at most: each one fetched can count against an indexer's daily limit. */
+private const val MAX_CHECK_ATTEMPTS = 3
+
+private val CHECK_ATTEMPT_TIMEOUT = 1.minutes
 
 /** The service an attempt names when the release itself will never play, as opposed to a service being down. */
 private const val DEAD_RELEASE = "Release"
@@ -112,6 +118,28 @@ class PlaybackService(
         return PlayResult.Failed(failure)
     }
 
+    /**
+     * Whether [target] has a release that plays, from opening the best [MAX_CHECK_ATTEMPTS] in turn without streaming.
+     * Releases found dead are remembered, so a later check goes on to others.
+     */
+    // ponytail: with several indexers, one that is down counts as having no releases, as it does in [play].
+    suspend fun check(target: PlayTarget): Playability {
+        val ranked = when (val outcome = sources.sources(target)) {
+            is Outcome.Ok -> outcome.value
+            is Outcome.Unavailable -> return Playability.UNKNOWN
+        }
+
+        var unreachable = false
+        for (source in ranked.filterNot { it.previouslyFailed }.take(MAX_CHECK_ATTEMPTS)) {
+            when (val opened = withTimeoutOrNull(CHECK_ATTEMPT_TIMEOUT) { open(source) }) {
+                is Outcome.Ok -> return Playability.PLAYS
+                is Outcome.Unavailable -> if (opened.service != DEAD_RELEASE) unreachable = true
+                null -> unreachable = true
+            }
+        }
+        return if (unreachable) Playability.UNKNOWN else Playability.NOTHING_PLAYS
+    }
+
     /** See [nzbcast.api.NzbCore.chooseTracks]. */
     suspend fun chooseTracks(
         target: PlayTarget,
@@ -123,11 +151,17 @@ class PlaybackService(
         subtitlesAlways = languages.subtitlesAlways,
     )
 
+    /** Opens [source] and registers its stream, for the stream's address. */
+    private suspend fun attempt(source: Source): Outcome<String> = when (val opened = open(source)) {
+        is Outcome.Ok -> Outcome.Ok("$streamBaseUrl/stream/${streams.register(opened.value)}")
+        is Outcome.Unavailable -> opened
+    }
+
     /**
      * Only a release that will never play (see [DeadReason]) is marked failed. An unreachable provider or indexer
      * says nothing about the release, so it stays eligible.
      */
-    private suspend fun attempt(source: Source): Outcome<String> = try {
+    private suspend fun open(source: Source): Outcome<UsenetFile> = try {
         val item = sources.item(source.id) ?: error("Unknown source")
         val nzb = Nzb.parse(sources.nzb(item))
         // An indexer at its limit answers with an error in place of the NZB, which says nothing about the release.
@@ -139,7 +173,7 @@ class PlaybackService(
             )
         }
         when (val opened = usenet.open(nzb)) {
-            is OpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${streams.register(opened.file)}")
+            is OpenResult.Ready -> Outcome.Ok(opened.file)
             is OpenResult.Dead -> {
                 sources.markFailed(source.id)
                 println("Release ${source.releaseName} is dead: ${opened.reason.description(usenetServers)}")

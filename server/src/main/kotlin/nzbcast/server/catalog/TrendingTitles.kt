@@ -20,22 +20,32 @@ private val CACHE_TTL: Duration = Duration.ofHours(1)
 
 /**
  * TMDB's trending titles that one of [sources] offers in [region]. TMDB's own list is worldwide, so it has titles never
- * released in the region.
+ * released in the region. Titles in [hidden], found not to play, are left out too.
  */
 class TrendingTitles(
     private val tmdb: TmdbClient,
     private val region: Region,
     private val sources: Set<TrendingSource>,
+    private val hidden: suspend (MediaType) -> Set<Int> = { emptySet() },
     private val clock: () -> Instant = Instant::now,
 ) {
     private val providerIds = sources.flatMap { it.providerIds }.toSet()
     private val salesCount = TrendingSource.RENT_OR_BUY in sources
     private val lists = MediaType.entries.associateWith { CachedList() }
 
+    /** The titles offered in the region from the first [pagesRead] pages, in trending order. */
     private class CachedList {
         val lock = Mutex()
-        var titles: List<TitleSummary> = emptyList()
+        val offered = mutableListOf<TitleSummary>()
+        val seen = mutableSetOf<Int>()
+        var pagesRead = 0
         var freshUntil: Instant = Instant.MIN
+
+        fun reset() {
+            offered.clear()
+            seen.clear()
+            pagesRead = 0
+        }
     }
 
     /** Null [watchable] when TMDB would not say. */
@@ -45,40 +55,63 @@ class TrendingTitles(
     )
 
     suspend fun titles(type: MediaType): List<TitleSummary> {
-        val cached = lists.getValue(type)
+        val hiddenIds = hidden(type)
+        return load(
+            type = type,
+            hiddenIds = hiddenIds,
+        ).filter { it.tmdbId !in hiddenIds }.take(MAX_TITLES)
+    }
+
+    /** The titles [titles] lists or would list if they played: hidden ones have to be tested again to return. */
+    suspend fun candidates(type: MediaType): List<TitleSummary> {
+        val shown = titles(type).map { it.tmdbId }.toSet()
+        val offered = load(
+            type = type,
+            hiddenIds = hidden(type),
+        )
+        return offered.take(offered.indexOfLast { it.tmdbId in shown } + 1)
+    }
+
+    /** Reads pages until [MAX_TITLES] offered titles are not in [hiddenIds], keeping what was read for [CACHE_TTL]. */
+    private suspend fun load(
+        type: MediaType,
+        hiddenIds: Set<Int>,
+    ): List<TitleSummary> {
+        val list = lists.getValue(type)
 
         // Held while loading, so requests that arrive together share one load.
-        return cached.lock.withLock {
-            if (clock() < cached.freshUntil) return@withLock cached.titles
-
-            val checked = load(type)
-            val titles = checked.map { it.title }
-
-            // A list with a title TMDB would not answer for is not kept, so the next request asks again.
-            if (checked.none { it.watchable == null }) {
-                cached.titles = titles
-                cached.freshUntil = clock() + CACHE_TTL
+        return list.lock.withLock {
+            if (clock() >= list.freshUntil) {
+                list.reset()
+                list.freshUntil = clock() + CACHE_TTL
             }
-            titles
+
+            try {
+                while (list.pagesRead < MAX_PAGES && list.offered.count { it.tmdbId !in hiddenIds } < MAX_TITLES) {
+                    list.readPage(type)
+                }
+            } catch (exception: Exception) {
+                list.freshUntil = Instant.MIN
+                throw exception
+            }
+
+            list.offered.toList()
         }
     }
 
-    private suspend fun load(type: MediaType): List<Checked> {
-        val seen = mutableSetOf<Int>()
-        val kept = mutableListOf<Checked>()
+    private suspend fun CachedList.readPage(type: MediaType) {
+        // A title can move to the next page between requests.
+        val titles = tmdb.trending(
+            type = type,
+            page = pagesRead + 1,
+        ).toSummaries(endpointType = type).filter { seen.add(it.tmdbId) }
 
-        for (page in 1..MAX_PAGES) {
-            // A title can move to the next page between requests.
-            val titles = tmdb.trending(
-                type = type,
-                page = page,
-            ).toSummaries(endpointType = type).filter { seen.add(it.tmdbId) }
+        val checked = check(titles)
+        offered += checked.filter { it.watchable != false }.map { it.title }
+        pagesRead++
 
-            kept += check(titles).filter { it.watchable != false }
-            if (kept.size >= MAX_TITLES) break
-        }
-
-        return kept.take(MAX_TITLES)
+        // A list with a title TMDB would not answer for is not kept, so the next request asks again.
+        if (checked.any { it.watchable == null }) freshUntil = Instant.MIN
     }
 
     private suspend fun check(titles: List<TitleSummary>): List<Checked> = coroutineScope {

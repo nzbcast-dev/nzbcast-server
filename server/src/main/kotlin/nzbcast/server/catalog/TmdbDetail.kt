@@ -14,6 +14,7 @@ data class TmdbDetail(
     @SerialName("episode_run_time") val episodeRunTime: List<Int> = emptyList(),
     @SerialName("release_date") val releaseDate: String? = null,
     @SerialName("first_air_date") val firstAirDate: String? = null,
+    @SerialName("last_episode_to_air") val lastEpisodeToAir: TmdbEpisode? = null,
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("backdrop_path") val backdropPath: String? = null,
     val genres: List<TmdbGenre> = emptyList(),

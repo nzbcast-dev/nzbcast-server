@@ -4,6 +4,7 @@ import io.github.carterhudson.usenet.NntpServer
 import io.github.carterhudson.usenet.UsenetClient
 import io.github.carterhudson.usenet.ktor.StreamRegistry
 import io.ktor.http.Url
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import nzbcast.server.library.FailedReleaseStore
 import nzbcast.server.library.UnavailableStore
@@ -114,6 +115,37 @@ class PlaybackServiceTest {
         assertEquals(
             expected = emptySet(),
             actual = failedReleases.all(),
+        )
+    }
+
+    @Test
+    fun `a check says nothing plays only when no release is left`() = runTest {
+        assertEquals(
+            expected = Playability.NOTHING_PLAYS,
+            actual = playback(movieAnswers(releases = emptyList())).check(PlayTarget.Movie(1)),
+        )
+
+        threeReleases.forEach { failedReleases.markFailed(it) }
+        assertEquals(
+            expected = Playability.NOTHING_PLAYS,
+            actual = playback(movieAnswers(releases = threeReleases)).check(PlayTarget.Movie(1)),
+        )
+        assertEquals(emptySet(), fetched)
+    }
+
+    @Test
+    // Not runTest, whose skipped time would run out the check's timeout at once.
+    fun `a check tries three releases, and an indexer error leaves it unknown`() = runBlocking {
+        val releases = threeReleases + "Movie.2020.480p.WEB"
+
+        assertEquals(
+            expected = Playability.UNKNOWN,
+            actual = playback(movieAnswers(releases = releases)).check(PlayTarget.Movie(1)),
+        )
+        assertEquals(3, fetched.size, "Fetched $fetched")
+        assertEquals(
+            expected = Playability.UNKNOWN,
+            actual = playback { null }.check(PlayTarget.Movie(1)),
         )
     }
 }

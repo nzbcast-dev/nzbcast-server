@@ -51,9 +51,11 @@ import nzbcast.server.library.FailedReleaseStore
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
+import nzbcast.server.library.PlayabilityStore
 import nzbcast.server.library.ProgressStore
 import nzbcast.server.library.SeriesReleaseGroupStore
 import nzbcast.server.playback.MediaProbe
+import nzbcast.server.playback.PlayabilityCheck
 import nzbcast.server.playback.PlaybackService
 import nzbcast.server.sources.NewznabClient
 import nzbcast.server.sources.SourceService
@@ -201,6 +203,28 @@ fun appModule(
         )
     }
     single {
+        PlayabilityStore(
+            database = get(),
+            forgetBefore = settings.environmentFile.toFile().lastModified(),
+        )
+    }
+    single {
+        TrendingTitles(
+            tmdb = get(),
+            region = settings.region,
+            sources = settings.trendingSources,
+            hidden = get<PlayabilityStore>()::hidden,
+        )
+    }
+    single {
+        PlayabilityCheck(
+            trending = get(),
+            tmdb = get(),
+            store = get(),
+            check = get<PlaybackService>()::check,
+        )
+    }
+    single {
         CatalogService(
             tmdb = get(),
             omdb = settings.omdbApiKey?.let { apiKey ->
@@ -212,11 +236,7 @@ fun appModule(
             progress = get(),
             myList = get(),
             unavailable = get(),
-            trendingTitles = TrendingTitles(
-                tmdb = get(),
-                region = settings.region,
-                sources = settings.trendingSources,
-            ),
+            trendingTitles = get(),
         )
     }
     single {
@@ -337,6 +357,9 @@ fun Application.module(
                     }
                 }
             }
+        if (settings.missing.isEmpty()) {
+            getKoin().getOrNull<PlayabilityCheck>()?.let { check -> launch { check.run() } }
+        }
         // None without the server's services, as in tests.
         getKoin().getOrNull<NzbCore>()?.let { core -> frontend(core) }
         // The settings page is the server's only page of its own, so the bare address opens it.

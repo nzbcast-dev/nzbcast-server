@@ -26,6 +26,7 @@ object LibraryDatabase {
                 ContinueHiddenTable,
                 FailedReleaseTable,
                 UnavailableTable,
+                PlayabilityTable,
                 SeriesReleaseGroupTable,
             )
             SchemaUtils.create(*tables)
