@@ -65,6 +65,57 @@ class CatalogServiceTest {
     }
 
     @Test
+    fun `search keeps titles in every genre asked for`() = runTest {
+        val body = """
+            {"page":1,"results":[
+              {"id":1,"media_type":"movie","title":"Sample Movie","genre_ids":[16,35]},
+              {"id":2,"media_type":"tv","name":"Sample Show","genre_ids":[16]},
+              {"id":3,"media_type":"tv","name":"Other Show"}
+            ]}
+        """.trimIndent()
+
+        val outcome = service(body = body).search(
+            query = "x",
+            genreIds = listOf(16, 35),
+        )
+
+        assertEquals(
+            expected = listOf(1),
+            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(outcome).value.map { it.tmdbId },
+        )
+    }
+
+    @Test
+    fun `byGenres leaves anime out only when asked to`() = runTest {
+        val body = """
+            {"page":1,"results":[
+              {"id":1,"name":"Sample Show","original_language":"en","genre_ids":[16]},
+              {"id":2,"name":"Sample Anime","original_language":"ja","genre_ids":[16]}
+            ]}
+        """.trimIndent()
+        val catalog = service(body = body)
+
+        val all = catalog.byGenres(
+            type = MediaType.SHOW,
+            genreIds = listOf(16),
+        )
+        val withoutAnime = catalog.byGenres(
+            type = MediaType.SHOW,
+            genreIds = listOf(16),
+            anime = false,
+        )
+
+        assertEquals(
+            expected = listOf(1, 2),
+            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(all).value.map { it.tmdbId },
+        )
+        assertEquals(
+            expected = listOf(1),
+            actual = assertIs<Outcome.Ok<List<TitleSummary>>>(withoutAnime).value.map { it.tmdbId },
+        )
+    }
+
+    @Test
     fun `upstream error becomes unavailable`() = runTest {
         val outcome = service(
             status = HttpStatusCode.Unauthorized,

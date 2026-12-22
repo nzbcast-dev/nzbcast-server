@@ -46,12 +46,16 @@ class CatalogService(
     suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
+        anime: Boolean = true,
     ): Outcome<List<TitleSummary>> = tmdbCall {
         if (genreIds.isEmpty()) return@tmdbCall emptyList()
-        when (type) {
+
+        val page = when (type) {
             MediaType.MOVIE -> tmdb.discoverMovies(genreIds)
             MediaType.SHOW -> tmdb.discoverShows(genreIds)
-        }.toSummaries(endpointType = type)
+        }
+
+        page.copy(results = page.results.filter { anime || !it.isAnime }).toSummaries(endpointType = type)
     }
 
     private suspend fun genresFor(type: MediaType): List<Genre> {
@@ -71,7 +75,14 @@ class CatalogService(
         return loaded
     }
 
-    suspend fun search(query: String): Outcome<List<TitleSummary>> = tmdbCall { tmdb.search(query).toSummaries() }
+    suspend fun search(
+        query: String,
+        genreIds: List<Int> = emptyList(),
+    ): Outcome<List<TitleSummary>> = tmdbCall {
+        val page = tmdb.search(query)
+
+        page.copy(results = page.results.filter { it.genreIds.containsAll(genreIds) }).toSummaries()
+    }
 
     suspend fun episodes(
         showId: Int,

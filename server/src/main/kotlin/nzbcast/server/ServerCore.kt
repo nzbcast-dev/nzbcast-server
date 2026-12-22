@@ -65,12 +65,20 @@ class ServerCore(
     override suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
+        anime: Boolean,
     ): Outcome<List<TitleSummary>> = catalog.byGenres(
         type = type,
         genreIds = genreIds,
+        anime = anime,
     )
 
-    override suspend fun search(query: String): Outcome<List<TitleSummary>> = catalog.search(query)
+    override suspend fun search(
+        query: String,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>> = catalog.search(
+        query = query,
+        genreIds = genreIds,
+    )
 
     override suspend fun detail(
         type: MediaType,

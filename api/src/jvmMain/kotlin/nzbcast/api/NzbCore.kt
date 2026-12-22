@@ -24,14 +24,18 @@ interface NzbCore {
     /** TMDB genres for [type], or the combined movie and TV genre list when null. */
     suspend fun genres(type: MediaType? = null): Outcome<List<Genre>>
 
-    /** Popular movies or shows matching every TMDB genre id in [genreIds]. */
+    /** Popular movies or shows matching every TMDB genre id in [genreIds], without anime unless [anime]. */
     suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
+        anime: Boolean = true,
     ): Outcome<List<TitleSummary>>
 
-    /** Movies and shows matching [query]. */
-    suspend fun search(query: String): Outcome<List<TitleSummary>>
+    /** Movies and shows matching [query], and every TMDB genre id in [genreIds]. */
+    suspend fun search(
+        query: String,
+        genreIds: List<Int> = emptyList(),
+    ): Outcome<List<TitleSummary>>
 
     /** A title with its seasons, recommendations, ratings, resume point and marks. */
     suspend fun detail(
