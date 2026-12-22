@@ -1,6 +1,7 @@
 package nzbcast.server.settings
 
 import io.ktor.http.Parameters
+import nzbcast.server.catalog.TrendingSource
 
 /**
  * Applies [form] onto [saved] for server.env persistence.
@@ -62,6 +63,13 @@ private fun applyScalarSettings(
     form.booleanOrNull(KEY_USENET_TLS)?.let { values[KEY_USENET_TLS] = it.toString() }
     form.booleanOrNull(KEY_NZBCAST_PREWARM_NEXT_EPISODE)
         ?.let { values[KEY_NZBCAST_PREWARM_NEXT_EPISODE] = it.toString() }
+
+    form.trendingSourcesOrNull()?.let { sources ->
+        values.putOrRemove(
+            key = KEY_NZBCAST_TRENDING_SOURCES,
+            value = TrendingSource.toSetting(sources),
+        )
+    }
 
     // Primary Usenet password with anti-exfiltration and explicit clear support.
     val submittedHost = form[KEY_USENET_HOST]?.clean() ?: saved[KEY_USENET_HOST]?.trim().orEmpty()
@@ -306,6 +314,7 @@ private val PLAIN_SCALAR_KEYS = listOf(
     KEY_NZBCAST_SUBTITLE_LANGUAGE,
     KEY_NZBCAST_SUBTITLES,
     KEY_NZBCAST_MAX_QUALITY,
+    KEY_NZBCAST_REGION,
     KEY_USENET_HOST,
     KEY_USENET_PORT,
     KEY_USENET_USER,
@@ -315,6 +324,7 @@ private val PLAIN_SCALAR_KEYS = listOf(
 
 private val OPTIONAL_REMOVABLE_KEYS = setOf(
     KEY_NZBCAST_MAX_QUALITY,
+    KEY_NZBCAST_REGION,
     KEY_USENET_PORT,
     KEY_USENET_USER,
     KEY_USENET_CONNECTIONS,

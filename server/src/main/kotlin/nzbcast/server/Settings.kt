@@ -1,6 +1,8 @@
 package nzbcast.server
 
 import io.github.carterhudson.usenet.NntpServer
+import nzbcast.server.catalog.Region
+import nzbcast.server.catalog.TrendingSource
 import nzbcast.server.settings.ALWAYS_SUBTITLE_MODE
 import nzbcast.server.settings.BLOCK_PREFIX
 import nzbcast.server.settings.DEFAULT_BLOCK_CONNECTIONS
@@ -13,8 +15,10 @@ import nzbcast.server.settings.KEY_NZBCAST_LANGUAGE
 import nzbcast.server.settings.KEY_NZBCAST_MAX_QUALITY
 import nzbcast.server.settings.KEY_NZBCAST_PASSWORD
 import nzbcast.server.settings.KEY_NZBCAST_PREWARM_NEXT_EPISODE
+import nzbcast.server.settings.KEY_NZBCAST_REGION
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLES
 import nzbcast.server.settings.KEY_NZBCAST_SUBTITLE_LANGUAGE
+import nzbcast.server.settings.KEY_NZBCAST_TRENDING_SOURCES
 import nzbcast.server.settings.KEY_OMDB_API_KEY
 import nzbcast.server.settings.KEY_TMDB_READ_TOKEN
 import nzbcast.server.settings.KEY_USENET_CONNECTIONS
@@ -62,6 +66,8 @@ data class Settings(
     val languages: LanguagePreferences,
     val maxQuality: MaxQuality = MaxQuality.DEFAULT,
     val prewarmNextEpisode: Boolean = true,
+    val region: Region = Region.DEFAULT,
+    val trendingSources: Set<TrendingSource> = TrendingSource.ALL,
     val usenet: NntpServer,
     /**
      * Servers for articles [usenet] has lost, asked in order: block accounts on other backbones, or one provider's
@@ -151,6 +157,8 @@ data class Settings(
                 ),
                 maxQuality = MaxQuality.fromSetting(environment[KEY_NZBCAST_MAX_QUALITY]),
                 prewarmNextEpisode = environment[KEY_NZBCAST_PREWARM_NEXT_EPISODE].parseEnabled(),
+                region = Region.fromSetting(environment[KEY_NZBCAST_REGION]),
+                trendingSources = TrendingSource.fromSetting(environment[KEY_NZBCAST_TRENDING_SOURCES]),
                 usenet = NntpServer(
                     host = required(KEY_USENET_HOST).trim(),
                     port = usenetPort,

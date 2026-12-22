@@ -25,15 +25,15 @@ class CatalogService(
     private val progress: ProgressStore,
     private val myList: MyListStore,
     private val unavailable: UnavailableStore,
+    private val trendingTitles: TrendingTitles = TrendingTitles(
+        tmdb = tmdb,
+        region = Region.DEFAULT,
+        sources = TrendingSource.ALL,
+    ),
 ) {
     private val genreCache = ConcurrentHashMap<MediaType, List<Genre>>()
 
-    suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = tmdbCall {
-        when (type) {
-            MediaType.MOVIE -> tmdb.trendingMovies()
-            MediaType.SHOW -> tmdb.trendingShows()
-        }.toSummaries(endpointType = type)
-    }
+    suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = tmdbCall { trendingTitles.titles(type) }
 
     suspend fun genres(type: MediaType? = null): Outcome<List<Genre>> = tmdbCall {
         if (type != null) return@tmdbCall genresFor(type)
@@ -153,8 +153,8 @@ private suspend fun <T> tmdbCall(block: suspend () -> T): Outcome<T> = try {
     )
 }
 
-private const val TMDB_MEDIA_TYPE_MOVIE = "movie"
-private const val TMDB_MEDIA_TYPE_TV = "tv"
+internal const val TMDB_MEDIA_TYPE_MOVIE = "movie"
+internal const val TMDB_MEDIA_TYPE_TV = "tv"
 private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
 private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/original" // logos are small files, and shown large

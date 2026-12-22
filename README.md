@@ -84,6 +84,9 @@ NZBCAST_LANGUAGE=en           # optional, audio language (omit for each title's 
 NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language (defaults to NZBCAST_LANGUAGE, or en)
 NZBCAST_SUBTITLES=always      # optional, show subtitles even when audio matches your language
 NZBCAST_MAX_QUALITY=1080p     # optional, max resolution to prefer: 2160p, 1080p (default), or 720p
+NZBCAST_REGION=US             # optional, country whose streaming services decide what is trending (default US)
+NZBCAST_TRENDING_SOURCES=netflix,hulu # optional, services trending draws from: netflix, hulu, hbo, prime, disney,
+                              # paramount, apple, peacock, and rent (movies to rent or buy); default all
 NZBCAST_PREWARM_NEXT_EPISODE=true # optional, pre-warm next episode search near end of playback (default true)
 NZBCAST_HOSTNAMES=...         # optional, extra allowed Host headers (comma- or space-separated)
 ```

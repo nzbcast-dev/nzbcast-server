@@ -6,10 +6,12 @@ import kotlinx.html.InputType
 import kotlinx.html.button
 import kotlinx.html.checkBoxInput
 import kotlinx.html.div
+import kotlinx.html.fieldSet
 import kotlinx.html.hiddenInput
 import kotlinx.html.id
 import kotlinx.html.input
 import kotlinx.html.label
+import kotlinx.html.legend
 import kotlinx.html.option
 import kotlinx.html.passwordInput
 import kotlinx.html.select
@@ -171,6 +173,43 @@ internal fun FlowContent.selectField(
                     value = choice
                     selected = choice == selectedValue
                     +choiceLabel
+                }
+            }
+        }
+        fieldErrorSpan(
+            fieldName = name,
+            errors = errors,
+        )
+    }
+}
+
+/**
+ * Checkboxes that share [name], sent once for each ticked one. A blank is always sent too, so a form with none ticked
+ * differs from one without the field.
+ */
+internal fun FlowContent.checkboxGroupField(
+    name: String,
+    label: String,
+    selectedValues: Set<String>,
+    choices: List<Pair<String, String>>,
+    errors: List<String> = emptyList(),
+) {
+    val classes = fieldGroupClasses(
+        columns = 6,
+        errors = errors,
+    )
+    fieldSet("$classes ${SettingsHtml.Css.CHECKBOX_GROUP}") {
+        id = name
+        legend(SettingsHtml.Css.LABEL) { +label }
+        hiddenInput(name = name) { value = "" }
+        div(SettingsHtml.Css.CHECKBOX_CHOICES) {
+            for ([choice, choiceLabel] in choices) {
+                label(SettingsHtml.Css.CHECKBOX_ROW) {
+                    checkBoxInput(name = name) {
+                        value = choice
+                        checked = choice in selectedValues
+                    }
+                    span { +choiceLabel }
                 }
             }
         }

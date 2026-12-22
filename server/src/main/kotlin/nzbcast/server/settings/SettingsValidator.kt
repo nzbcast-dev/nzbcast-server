@@ -1,6 +1,7 @@
 package nzbcast.server.settings
 
 import io.ktor.http.Parameters
+import nzbcast.server.catalog.Region
 import nzbcast.server.sources.Language
 import nzbcast.server.sources.MaxQuality
 
@@ -116,6 +117,21 @@ internal object SettingsValidator {
             rawQuality = form[KEY_NZBCAST_MAX_QUALITY],
             errors = errors,
         )
+        val region = form[KEY_NZBCAST_REGION].orEmpty()
+        if (region.hasLineBreak() || region.isNotBlank() && Region.fromCode(region) == null) {
+            errors += FieldError(
+                field = KEY_NZBCAST_REGION,
+                section = SettingsSection.CATALOG,
+                message = "Select a valid region.",
+            )
+        }
+        if (form.trendingSourcesOrNull()?.isEmpty() == true) {
+            errors += FieldError(
+                field = KEY_NZBCAST_TRENDING_SOURCES,
+                section = SettingsSection.CATALOG,
+                message = "Select at least one service.",
+            )
+        }
     }
 
     private fun validateTmdbToken(

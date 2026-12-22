@@ -11,6 +11,8 @@ import kotlinx.html.label
 import kotlinx.html.p
 import kotlinx.html.section
 import kotlinx.html.span
+import nzbcast.server.catalog.Region
+import nzbcast.server.catalog.TrendingSource
 import nzbcast.server.parseEnabled
 import nzbcast.server.sources.MaxQuality
 
@@ -27,6 +29,8 @@ internal fun FlowContent.catalogPanel(
     val clearOmdbKey = KEY_OMDB_API_KEY.clearKey()
     val prewarmNextEpisode = submittedForm?.booleanOrNull(KEY_NZBCAST_PREWARM_NEXT_EPISODE)
         ?: savedValues[KEY_NZBCAST_PREWARM_NEXT_EPISODE].parseEnabled()
+    val trendingSources = submittedForm?.trendingSourcesOrNull()
+        ?: TrendingSource.fromSetting(savedValues[KEY_NZBCAST_TRENDING_SOURCES])
 
     div(SettingsHtml.Css.TAB_PANEL) {
         id = SettingsHtml.Id.panel(SettingsSection.CATALOG)
@@ -69,6 +73,29 @@ internal fun FlowContent.catalogPanel(
                             resultId = SettingsHtml.Id.TEST_RESULT_OMDB,
                         )
                     },
+                )
+            }
+        }
+
+        section {
+            h2 { +"Trending" }
+            p(SettingsHtml.Css.MUTED) {
+                +"What is popular now, from the services you pick, as offered in your region."
+            }
+            div(SettingsHtml.Css.FIELDS) {
+                selectField(
+                    name = KEY_NZBCAST_REGION,
+                    label = "Region",
+                    selectedValue = Region.fromSetting(scalar(KEY_NZBCAST_REGION)).code,
+                    choices = REGION_CHOICES,
+                    errors = validation?.errorsForField(KEY_NZBCAST_REGION).orEmpty(),
+                )
+                checkboxGroupField(
+                    name = KEY_NZBCAST_TRENDING_SOURCES,
+                    label = "Services",
+                    selectedValues = trendingSources.map { it.code }.toSet(),
+                    choices = TRENDING_SOURCE_CHOICES,
+                    errors = validation?.errorsForField(KEY_NZBCAST_TRENDING_SOURCES).orEmpty(),
                 )
             }
         }

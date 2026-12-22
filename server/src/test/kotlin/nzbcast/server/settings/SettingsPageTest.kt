@@ -211,6 +211,8 @@ class SettingsPageTest {
                 "/logs",
                 "data-health-check=\"/health\"",
                 "NZBCAST_MAX_QUALITY",
+                "NZBCAST_REGION",
+                "NZBCAST_TRENDING_SOURCES",
                 "NZBCAST_PREWARM_NEXT_EPISODE",
                 "data-reset-failed=\"/settings/reset-failed\"",
             ).forEach { expected ->
@@ -377,6 +379,10 @@ class SettingsPageTest {
                         "NZBCAST_SUBTITLE_LANGUAGE" to "",
                         "NZBCAST_SUBTITLES" to "",
                         "NZBCAST_MAX_QUALITY" to "2160p",
+                        "NZBCAST_REGION" to "GB",
+                        "NZBCAST_TRENDING_SOURCES" to "",
+                        "NZBCAST_TRENDING_SOURCES" to "hulu",
+                        "NZBCAST_TRENDING_SOURCES" to "netflix",
                         "NZBCAST_PREWARM_NEXT_EPISODE" to "false",
                         // Move old slot 2 to slot 1 (keeping its key), replace slot 2 with a brand new indexer
                         "NEWZNAB_SOURCE_SLOT" to "2",
@@ -493,6 +499,14 @@ class SettingsPageTest {
             assertEquals(
                 expected = "2160p",
                 actual = persisted["NZBCAST_MAX_QUALITY"],
+            )
+            assertEquals(
+                expected = "GB",
+                actual = persisted["NZBCAST_REGION"],
+            )
+            assertEquals(
+                expected = "netflix,hulu",
+                actual = persisted["NZBCAST_TRENDING_SOURCES"],
             )
             assertEquals(
                 expected = "false",

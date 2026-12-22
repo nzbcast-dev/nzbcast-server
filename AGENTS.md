@@ -31,6 +31,8 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   in a cookie; curl can use HTTP Basic. App tokens are signed with `secret.key` in the data dir, wrong guesses wait
   a second each, and requests naming an unknown host (`NZBCAST_HOSTNAMES` adds more) are refused.
 - `catalog/`: TMDB (metadata, recommendations, genres, discover) and optional OMDb (Rotten Tomatoes) lookups.
+  `TrendingTitles` is TMDB's worldwide trending list cut to what the chosen `TrendingSource`s (major streaming
+  services, and movies to rent or buy) offer in the `Region` setting.
 - `sources/`: Newznab search across every configured indexer, merged into one list, release parsing and ranking,
   per-series release group clamping, max video quality, and language preferences.
 - `playback/`: `PlaybackService` picks a release and streams it straight from Usenet. It races several releases at

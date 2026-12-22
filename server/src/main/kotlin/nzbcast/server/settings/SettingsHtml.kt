@@ -37,6 +37,8 @@ internal object SettingsHtml {
         const val FIELD_INVALID = "field-invalid"
         const val CHECKBOX_FIELD = "checkbox-field"
         const val CHECKBOX_ROW = "checkbox-row"
+        const val CHECKBOX_GROUP = "checkbox-group"
+        const val CHECKBOX_CHOICES = "checkbox-choices"
         const val LABEL = "label"
         const val REQUIRED = "required"
         const val HINT = "hint"

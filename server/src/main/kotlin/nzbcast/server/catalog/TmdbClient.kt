@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import nzbcast.server.logs.redactedMessage
+import nzbcast.shared.MediaType
 import java.io.Closeable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -32,9 +33,21 @@ import kotlin.time.Duration.Companion.seconds
 private const val DETAIL_EXTRAS = "external_ids,recommendations,images"
 
 class TmdbClient(private val http: HttpClient) : Closeable {
-    suspend fun trendingMovies(): TmdbPage = http.get("trending/movie/week").body()
+    /** This week's trending titles worldwide, 20 to a page. */
+    suspend fun trending(
+        type: MediaType,
+        page: Int,
+    ): TmdbPage = http.get("trending/${type.path}/week") {
+        parameter(
+            key = PARAM_PAGE,
+            value = page,
+        )
+    }.body()
 
-    suspend fun trendingShows(): TmdbPage = http.get("trending/tv/week").body()
+    suspend fun watchProviders(
+        type: MediaType,
+        id: Int,
+    ): TmdbWatchProviders = http.get("${type.path}/$id/watch/providers").body()
 
     suspend fun movieGenres(): TmdbGenreList = http.get("genre/movie/list").body()
 
@@ -137,9 +150,16 @@ internal const val ANIMATION_GENRE_ID = 16
 private const val PARAM_APPEND_TO_RESPONSE = "append_to_response"
 private const val PARAM_INCLUDE_IMAGE_LANGUAGE = "include_image_language"
 private const val INCLUDE_IMAGE_LANGUAGES = "en,null"
+private const val PARAM_PAGE = "page"
 private const val PARAM_WITH_GENRES = "with_genres"
 private const val PARAM_SORT_BY = "sort_by"
 private const val SORT_POPULARITY_DESC = "popularity.desc"
+
+private val MediaType.path: String
+    get() = when (this) {
+        MediaType.MOVIE -> TMDB_MEDIA_TYPE_MOVIE
+        MediaType.SHOW -> TMDB_MEDIA_TYPE_TV
+    }
 
 private fun HttpRequestBuilder.discoverParameters(genreIds: List<Int>) {
     parameter(

@@ -46,6 +46,7 @@ import org.koin.ktor.plugin.Koin
 import nzbcast.server.catalog.CatalogService
 import nzbcast.server.catalog.OmdbClient
 import nzbcast.server.catalog.TmdbClient
+import nzbcast.server.catalog.TrendingTitles
 import nzbcast.server.library.FailedReleaseStore
 import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.LibraryDatabase
@@ -211,6 +212,11 @@ fun appModule(
             progress = get(),
             myList = get(),
             unavailable = get(),
+            trendingTitles = TrendingTitles(
+                tmdb = get(),
+                region = settings.region,
+                sources = settings.trendingSources,
+            ),
         )
     }
     single {

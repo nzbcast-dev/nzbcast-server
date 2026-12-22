@@ -1,6 +1,7 @@
 package nzbcast.server.settings
 
 import io.ktor.http.Parameters
+import nzbcast.server.catalog.TrendingSource
 import io.ktor.http.parametersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -549,6 +550,36 @@ class SettingsValidationTest {
             actual = invalid.firstErrorSection,
         )
         assertTrue(invalid.errorsForField("NZBCAST_MAX_QUALITY").isNotEmpty())
+    }
+
+    @Test
+    fun `trending needs at least one source, and all of them is the default`() {
+        fun form(vararg sources: String) =
+            validFullForm(overrides = mapOf("NZBCAST_TRENDING_SOURCES" to listOf("") + sources))
+
+        val none = validateSettingsForm(
+            form = form(),
+            saved = emptyMap(),
+        )
+        assertTrue(none.errorsForField("NZBCAST_TRENDING_SOURCES").isNotEmpty())
+
+        val all = applySettingsFormValues(
+            form = form(*TrendingSource.entries.map { it.code }.toTypedArray()),
+            saved = mapOf("NZBCAST_TRENDING_SOURCES" to "hulu"),
+        )
+        assertFalse("NZBCAST_TRENDING_SOURCES" in all)
+    }
+
+    @Test
+    fun `region accepts a known country or blank and rejects others`() {
+        fun errors(region: String) = validateSettingsForm(
+            form = validFullForm(overrides = mapOf("NZBCAST_REGION" to listOf(region))),
+            saved = emptyMap(),
+        ).errorsForField("NZBCAST_REGION")
+
+        assertTrue(errors("").isEmpty())
+        assertTrue(errors("GB").isEmpty())
+        assertTrue(errors("ZZ").isNotEmpty())
     }
 }
 

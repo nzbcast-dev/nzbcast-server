@@ -46,31 +46,6 @@ class CatalogServiceTest {
     }
 
     @Test
-    fun `trending results take the endpoint's type`() = runTest {
-        // Typed endpoints (trending/movie, trending/tv) omit media_type.
-        val body = """
-            {"page":1,"results":[
-              {"id":1,"title":"Sample Movie","release_date":"2021-09-15","poster_path":"/sample.jpg"}
-            ]}
-        """.trimIndent()
-
-        val titles = assertIs<Outcome.Ok<List<TitleSummary>>>(service(body = body).trending(MediaType.MOVIE)).value
-
-        assertEquals(
-            expected = listOf(
-                TitleSummary(
-                    tmdbId = 1,
-                    type = MediaType.MOVIE,
-                    name = "Sample Movie",
-                    year = 2021,
-                    posterUrl = "https://image.tmdb.org/t/p/w342/sample.jpg",
-                ),
-            ),
-            actual = titles,
-        )
-    }
-
-    @Test
     fun `search keeps movies and shows and drops people`() = runTest {
         val body = """
             {"page":1,"results":[

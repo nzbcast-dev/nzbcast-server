@@ -1,6 +1,7 @@
 package nzbcast.server.settings
 
 import io.ktor.http.Parameters
+import nzbcast.server.catalog.TrendingSource
 import nzbcast.server.logs.redacted
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -45,6 +46,8 @@ internal const val KEY_NZBCAST_SUBTITLE_LANGUAGE = "NZBCAST_SUBTITLE_LANGUAGE"
 internal const val KEY_NZBCAST_SUBTITLES = "NZBCAST_SUBTITLES"
 internal const val KEY_NZBCAST_MAX_QUALITY = "NZBCAST_MAX_QUALITY"
 internal const val KEY_NZBCAST_PREWARM_NEXT_EPISODE = "NZBCAST_PREWARM_NEXT_EPISODE"
+internal const val KEY_NZBCAST_REGION = "NZBCAST_REGION"
+internal const val KEY_NZBCAST_TRENDING_SOURCES = "NZBCAST_TRENDING_SOURCES"
 internal const val KEY_USENET_HOST = "USENET_HOST"
 internal const val KEY_USENET_PORT = "USENET_PORT"
 internal const val KEY_USENET_TLS = "USENET_TLS"
@@ -126,6 +129,10 @@ internal fun String.parseBooleanFlag(): Boolean? = when (trim().lowercase()) {
     in FALSE_BOOLEAN_VALUES -> false
     else -> null
 }
+
+/** The trending checkboxes that are ticked; null when the form does not have them. */
+internal fun Parameters.trendingSourcesOrNull(): Set<TrendingSource>? =
+    getAll(KEY_NZBCAST_TRENDING_SOURCES)?.mapNotNull(TrendingSource::fromCode)?.toSet()
 
 internal fun Parameters.booleanOrNull(name: String): Boolean? =
     getAll(name)?.lastOrNull()?.parseBooleanFlag()

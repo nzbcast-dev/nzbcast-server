@@ -1,5 +1,7 @@
 package nzbcast.server.settings
 
+import nzbcast.server.catalog.Region
+import nzbcast.server.catalog.TrendingSource
 import nzbcast.server.sources.Language
 import nzbcast.server.sources.MaxQuality
 
@@ -18,3 +20,7 @@ internal val MAX_QUALITY_CHOICES: List<Pair<String, String>> = MaxQuality.entrie
     val label = if (quality == MaxQuality.DEFAULT) "${quality.label} (default)" else quality.label
     quality.code to label
 }
+
+internal val REGION_CHOICES: List<Pair<String, String>> = Region.entries.map { it.code to it.label }
+
+internal val TRENDING_SOURCE_CHOICES: List<Pair<String, String>> = TrendingSource.entries.map { it.code to it.label }

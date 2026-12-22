@@ -1,5 +1,6 @@
 package nzbcast.server
 
+import nzbcast.server.catalog.TrendingSource
 import nzbcast.server.sources.MaxQuality
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -262,6 +263,34 @@ class SettingsTest {
         assertEquals(MaxQuality.UHD_4K, maxQuality("4k"))
         assertEquals(MaxQuality.HD_1080P, maxQuality("1080p"))
         assertEquals(MaxQuality.HD_720P, maxQuality("720p"))
+    }
+
+    @Test
+    fun `region takes a country code and defaults to the United States`() {
+        fun region(value: String): String = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "NZBCAST_REGION" to value,
+            ),
+        ).region.code
+
+        assertEquals("US", region(""))
+        assertEquals("US", region("unknown"))
+        assertEquals("GB", region("gb"))
+    }
+
+    @Test
+    fun `trending sources are read by name and default to all`() {
+        fun sources(value: String): Set<TrendingSource> = Settings.fromEnvironment(
+            mapOf(
+                "HOME" to "/nonexistent",
+                "NZBCAST_TRENDING_SOURCES" to value,
+            ),
+        ).trendingSources
+
+        assertEquals(TrendingSource.ALL, sources(""))
+        assertEquals(TrendingSource.ALL, sources("unknown"))
+        assertEquals(setOf(TrendingSource.NETFLIX, TrendingSource.HULU), sources("Netflix, hulu"))
     }
 
     @Test

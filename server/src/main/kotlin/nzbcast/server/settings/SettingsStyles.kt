@@ -236,6 +236,20 @@ internal const val SETTINGS_STYLE = """
       accent-color: var(--accent);
       cursor: pointer;
     }
+    .checkbox-group {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+    .checkbox-group legend {
+      padding: 0;
+      margin-bottom: .5rem;
+    }
+    .checkbox-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem 1.2rem;
+    }
     .checkbox-field {
       justify-content: flex-end;
       padding-bottom: .35rem;
